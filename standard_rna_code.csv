@@ -1,0 +1,6 @@
+Figure 8 uses the GenBank/DDBJ pufL coding sequence for the Rhodobacter capsulatus bacterial reaction-center L-subunit.
+
+File: data/reaction_center_L_subunit_example_rna.fasta
+Source: Z11165.1, CDS 41735..42583, gene pufL, protein_id CAA77554.1
+
+The generator normalizes DNA T->U internally and computes the Figure 8 Kyte-Doolittle and nucleotide-only second-position U-A sliding-window profiles.

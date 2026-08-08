@@ -1,0 +1,54 @@
+from __future__ import annotations
+
+from pathlib import Path
+import unittest
+
+import sympy as sp
+
+from genetic_code_math.data import canonical_codons
+from genetic_code_math.matrix import (
+    build_incidence_matrix, exact_pseudoinverse, generic_exact_pseudoinverse,
+    numerical_svd_pseudoinverse, explicit_right_null_vectors, projector,
+    hamming_sphere_populations,
+)
+
+
+class MatrixTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.codons = canonical_codons()
+        cls.D = build_incidence_matrix(cls.codons)
+        cls.Dplus = exact_pseudoinverse(cls.D)
+
+    def test_incidence_structure(self):
+        self.assertEqual(self.D.shape, (64, 12))
+        self.assertEqual(self.D.rank(), 10)
+        self.assertEqual({sum(self.D.row(i)) for i in range(64)}, {3})
+        self.assertEqual({sum(self.D.col(j)) for j in range(12)}, {16})
+
+    def test_closed_form_equals_generic_exact_pinv(self):
+        self.assertEqual(self.Dplus, generic_exact_pseudoinverse(self.D))
+
+    def test_explicit_svd_pinv_matches_exact(self):
+        svd = numerical_svd_pseudoinverse(self.D)
+        exact = [[float(self.Dplus[i, j]) for j in range(self.Dplus.cols)] for i in range(self.Dplus.rows)]
+        self.assertLess(max(abs(svd[i, j] - exact[i][j]) for i in range(12) for j in range(64)), 1e-12)
+
+    def test_explicit_null_vectors(self):
+        a, b = explicit_right_null_vectors()
+        self.assertEqual(self.D * a, sp.zeros(64, 1))
+        self.assertEqual(self.D * b, sp.zeros(64, 1))
+        self.assertEqual(sp.Matrix.hstack(a, b).rank(), 2)
+
+    def test_projector(self):
+        P = projector(self.D, self.Dplus)
+        self.assertEqual(P * P, P)
+        self.assertEqual(sp.trace(P), 10)
+        self.assertEqual(P.rank(), 10)
+
+    def test_hamming_sphere_population(self):
+        self.assertEqual(hamming_sphere_populations(self.codons, self.codons[0]), {0:1,1:9,2:27,3:27})
+
+
+if __name__ == '__main__':
+    unittest.main()

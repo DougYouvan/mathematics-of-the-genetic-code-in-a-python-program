@@ -1,0 +1,440 @@
+from __future__ import annotations
+
+from collections import Counter
+import csv
+import json
+import math
+from pathlib import Path
+from typing import Any
+
+import sympy as sp
+import numpy as np
+
+from .data import ALPHABET, AMINO_ACIDS, canonical_codons, load_code_table, load_property_table
+from .matrix import (
+    build_incidence_matrix, exact_pseudoinverse, generic_exact_pseudoinverse, expected_gram, gram_matrix,
+    moore_penrose_checks, projector, projector_values_by_hamming, hamming_sphere_populations,
+    explicit_right_null_vectors, numerical_svd_pseudoinverse, svd_pseudoinverse_diagnostics,
+)
+from .hydropathy import (
+    amino_acid_reconstruction, amino_acid_residuals, block_ranges, block_sums,
+    centered_projection_fraction, codon_property_vector, coefficient_dict,
+    coefficient_vector, fitted_field, linear_regression, second_position_families,
+    sense_codon_minimum_norm_coefficients, sense_codon_system, within_fiber_ranges,
+    membrane_profile_comparison,
+)
+from .topology import (
+    anisotropic_distribution_direct, anisotropic_distribution_from_spectra, anisotropic_distribution_by_cube_enumeration,
+    build_cube_edges, canonical_undirected_path, compactness_indices, degeneracies,
+    fiber_components, isotropic_rows, loop_multiplicities, maximum_families,
+    position_pair_weights, positional_spectra, score_edges, total_pair_weights,
+    loop_multiplicities_by_fiber_pairs, direct_synonymous_hamming_one_pairs, undirected_axis_order_triples,
+)
+from .combinatorics import (
+    degeneracy_multiset_maps, exactly_three_stops_anywhere, fixed_stops_and_named_amino_acid_degeneracies,
+    fixed_three_stops, log2_bits, named_degeneracy_maps, surjective_maps_inclusion_exclusion,
+    surjective_maps_stirling, unrestricted_maps,
+)
+from .general_word_space import verify_case
+
+
+def _classify_check(name: str) -> str:
+    independent_markers = (
+        'independent', 'closed_form_equals_generic', 'svd_vs_exact',
+        'direct_vs_pair_weight', 'convolution_vs_weight_sum', 'formula_equivalence',
+        'surjection_formula_equivalence',
+    )
+    numerical_markers = ('svd_', 'regression_', 'compactness_', 'mean', 'variance', 'stddev', 'pearson', 'r2')
+    structural_markers = (
+        'count', 'uniqueness', 'covers_complete_domain', 'matrix_shape', 'row_sums',
+        'column_sums', 'matrix_ones', 'matrix_zeros', 'gram_', 'matrix_rank', 'nullity',
+        'null_vector', 'moore_penrose', 'projector_idempotent', 'projector_trace',
+        'projector_rank', 'hamming_sphere', 'block_sums', 'case_count', 'score_support',
+    )
+    if any(m in name for m in independent_markers):
+        return 'independent computational cross-check'
+    if any(m in name for m in numerical_markers):
+        return 'numerical consistency check'
+    if any(m in name for m in structural_markers):
+        return 'structural invariant'
+    return 'golden-value regression'
+
+
+class CheckBook:
+    def __init__(self) -> None:
+        self.checks: list[dict[str, Any]] = []
+
+    def add(self, name: str, observed: Any, expected: Any, ok: bool | None = None, kind: str | None = None) -> None:
+        if ok is None:
+            ok = observed == expected
+        self.checks.append({
+            "name": name,
+            "kind": kind or _classify_check(name),
+            "pass": bool(ok),
+            "observed": _jsonable(observed),
+            "expected": _jsonable(expected),
+        })
+
+    @property
+    def passed(self) -> int:
+        return sum(x["pass"] for x in self.checks)
+
+    @property
+    def failed(self) -> int:
+        return len(self.checks) - self.passed
+
+
+def _jsonable(x: Any) -> Any:
+    if isinstance(x, sp.MatrixBase):
+        return [[_jsonable(x[i, j]) for j in range(x.cols)] for i in range(x.rows)]
+    if isinstance(x, sp.Basic):
+        if x.is_Rational:
+            return str(x)
+        return str(x)
+    if isinstance(x, tuple):
+        return [_jsonable(v) for v in x]
+    if isinstance(x, list):
+        return [_jsonable(v) for v in x]
+    if isinstance(x, set):
+        return sorted((_jsonable(v) for v in x), key=str)
+    if isinstance(x, dict):
+        return {str(k): _jsonable(v) for k, v in x.items()}
+    if isinstance(x, Counter):
+        return {str(k): v for k, v in sorted(x.items())}
+    return x
+
+
+def _float(x: Any) -> float:
+    return float(sp.N(x, 18))
+
+
+def _approx(observed: Any, expected: float, tol: float = 5e-7) -> bool:
+    return abs(_float(observed) - expected) <= tol
+
+
+def run(repo_root: Path, write_results: bool = True) -> dict[str, Any]:
+    data_dir = repo_root / "data"
+    results_dir = repo_root / "results"
+    if write_results:
+        results_dir.mkdir(parents=True, exist_ok=True)
+
+    code = load_code_table(data_dir / "standard_rna_code.csv")
+    kd = load_property_table(data_dir / "kyte_doolittle.csv")
+    codons = canonical_codons()
+    cb = CheckBook()
+
+    # Input-domain checks.
+    cb.add("codon_count", len(codons), 64)
+    cb.add("codon_uniqueness", len(set(codons)), 64)
+    cb.add("code_table_covers_complete_domain", set(code), set(codons))
+    cb.add("translated_class_count", len(set(code.values())), 21)
+    deg = degeneracies(codons, code)
+    expected_deg = {"R":6,"L":6,"S":6,"A":4,"G":4,"P":4,"T":4,"V":4,"I":3,"X":3,
+                    "C":2,"D":2,"E":2,"F":2,"H":2,"K":2,"N":2,"Q":2,"Y":2,"M":1,"W":1}
+    cb.add("standard_degeneracy_profile", deg, expected_deg)
+    cb.add("degeneracy_sum", sum(deg.values()), 64)
+
+    # Matrix.
+    D = build_incidence_matrix(codons)
+    cb.add("matrix_shape", D.shape, (64, 12))
+    cb.add("row_sums", sorted(set(sum(D[i, j] for j in range(D.cols)) for i in range(D.rows))), [3])
+    cb.add("column_sums", sorted(set(sum(D[i, j] for i in range(D.rows)) for j in range(D.cols))), [16])
+    cb.add("matrix_ones", sum(int(v) for v in D), 192)
+    cb.add("matrix_zeros", D.rows * D.cols - sum(int(v) for v in D), 576)
+    G = gram_matrix(D)
+    cb.add("gram_block_structure", G, expected_gram())
+    eigen = G.eigenvals()
+    cb.add("gram_eigenvalues", {int(k): int(v) for k, v in eigen.items()}, {48:1,16:9,0:2})
+    cb.add("matrix_rank", D.rank(), 10)
+    cb.add("right_nullity", D.cols - D.rank(), 2)
+    cb.add("left_nullity", D.rows - D.rank(), 54)
+    singular_exact = sorted([sp.sqrt(v) for v, mult in eigen.items() for _ in range(mult)], key=lambda x: float(x), reverse=True)
+    cb.add("singular_spectrum_exact", singular_exact, [4*sp.sqrt(3)] + [sp.Integer(4)]*9 + [sp.Integer(0)]*2)
+    null1, null2 = explicit_right_null_vectors()
+    cb.add("explicit_right_null_vector_1", D * null1, sp.zeros(64,1))
+    cb.add("explicit_right_null_vector_2", D * null2, sp.zeros(64,1))
+    cb.add("explicit_right_null_vectors_independent", sp.Matrix.hstack(null1, null2).rank(), 2)
+
+    # Exact pseudoinverse and projector.
+    Dplus = exact_pseudoinverse(D)
+    cb.add("pseudoinverse_entry_values", set(Dplus), {sp.Rational(5,96), sp.Rational(-1,96)})
+    cb.add("pseudoinverse_positive_entry_count", sum(1 for v in Dplus if v == sp.Rational(5,96)), 192)
+    cb.add("pseudoinverse_negative_entry_count", sum(1 for v in Dplus if v == sp.Rational(-1,96)), 576)
+    generic_plus = generic_exact_pseudoinverse(D)
+    cb.add("closed_form_equals_generic_exact_pinv", Dplus, generic_plus)
+    svd_diag = svd_pseudoinverse_diagnostics(D, Dplus)
+    cb.add("svd_rank", svd_diag["rank_from_svd"], 10)
+    cb.add("svd_vs_exact_pseudoinverse_max_abs", svd_diag["max_abs_difference_from_exact"], 0.0, ok=float(svd_diag["max_abs_difference_from_exact"]) < 1e-12)
+    cb.add("svd_moore_penrose_max_residual", max(svd_diag["moore_penrose_residuals"].values()), 0.0, ok=max(svd_diag["moore_penrose_residuals"].values()) < 1e-12)
+    mp = moore_penrose_checks(D, Dplus)
+    for i, ok in enumerate(mp, 1):
+        cb.add(f"moore_penrose_condition_{i}", ok, True)
+    cb.add("pseudoinverse_column_sums", sorted(set(sp.simplify(sum(Dplus[i,j] for i in range(12))) for j in range(64))), [sp.Rational(1,16)])
+    cb.add("pseudoinverse_row_sums", sorted(set(sp.simplify(sum(Dplus[i,j] for j in range(64))) for i in range(12))), [sp.Rational(1,3)])
+    P = projector(D, Dplus)
+    hvals = projector_values_by_hamming(codons, P)
+    expected_projector = {0:{sp.Rational(5,32)},1:{sp.Rational(3,32)},2:{sp.Rational(1,32)},3:{sp.Rational(-1,32)}}
+    cb.add("projector_values_by_hamming_distance", hvals, expected_projector)
+    cb.add("projector_idempotent", P * P, P)
+    cb.add("projector_trace", sp.trace(P), 10)
+    cb.add("projector_rank", P.rank(), 10)
+    sphere_profiles = {tuple(sorted(hamming_sphere_populations(codons, c).items())) for c in codons}
+    cb.add("hamming_sphere_populations", sphere_profiles, {((0,1),(1,9),(2,27),(3,27))})
+
+    # Hydropathy.
+    h = codon_property_vector(codons, code, kd)
+    beta = coefficient_vector(Dplus, h)
+    beta_map = coefficient_dict(beta)
+    expected_beta = {
+        "1G":sp.Rational(659,960), "1A":sp.Rational(-613,960), "1C":sp.Rational(-1201,960), "1U":sp.Rational(169,192),
+        "2G":sp.Rational(-1411,960), "2A":sp.Rational(-2533,960), "2C":sp.Rational(-157,960), "2U":sp.Rational(3791,960),
+        "3G":sp.Rational(-373,960), "3A":sp.Rational(-163,960), "3C":sp.Rational(113,960), "3U":sp.Rational(113,960),
+    }
+    cb.add("complete_code_hydropathy_coefficients", beta_map, expected_beta)
+    cb.add("second_position_U_minus_A", sp.simplify(beta_map["2U"] - beta_map["2A"]), sp.Rational(527,80))
+    cb.add("hydropathy_positional_ranges", block_ranges(beta), (sp.Rational(341,160), sp.Rational(527,80), sp.Rational(81,160)))
+    cb.add("hydropathy_block_sums_minimum_norm_gauge", block_sums(beta), (sp.Rational(-31,96),)*3)
+    qadd = centered_projection_fraction(D, Dplus, h)
+    cb.add("codon_level_additive_fraction", qadd, 0.816882, ok=_approx(qadd, 0.816882, 1e-6))
+    hhat = fitted_field(D, beta)
+    cb.add("hydropathy_residual_orthogonal_to_columns", D.T * (h - hhat), sp.zeros(12,1))
+    svd_plus = numerical_svd_pseudoinverse(D)
+    beta_svd = svd_plus @ np.array([float(v) for v in h], dtype=float)
+    beta_exact_float = np.array([float(v) for v in beta], dtype=float)
+    cb.add("hydropathy_coefficients_svd_vs_exact_max_abs", float(np.max(np.abs(beta_svd-beta_exact_float))), 0.0, ok=float(np.max(np.abs(beta_svd-beta_exact_float))) < 1e-12)
+    aa_recon = amino_acid_reconstruction(codons, code, hhat)
+    regression = linear_regression(kd, aa_recon)
+    cb.add("amino_acid_regression_slope", regression["slope"], 0.859718, ok=_approx(regression["slope"], 0.859718, 1e-6))
+    cb.add("amino_acid_regression_intercept", regression["intercept"], -0.003660, ok=_approx(regression["intercept"], -0.003660, 1e-6))
+    cb.add("amino_acid_regression_r", regression["r"], 0.915646, ok=_approx(regression["r"], 0.915646, 1e-6))
+    cb.add("amino_acid_regression_r2", regression["r2"], 0.838407, ok=_approx(regression["r2"], 0.838407, 1e-6))
+    residuals = amino_acid_residuals(kd, aa_recon)
+    cb.add("residual_C", residuals["C"], sp.Rational(951,320))
+    cb.add("residual_F", residuals["F"], sp.Rational(-687,320))
+    families = second_position_families(codons, code)
+    cb.add("second_position_family_sizes", {k:v["count"] for k,v in families.items()}, {"NGN":16,"NAN":16,"NCN":16,"NUN":16})
+    cb.add("NUN_outputs", families["NUN"]["outputs"], sorted(["F","I","L","M","V"]))
+    cb.add("NAN_outputs", families["NAN"]["outputs"], sorted(["D","E","H","K","N","Q","X","Y"]))
+    beta61 = sense_codon_minimum_norm_coefficients(codons, code, kd)
+    sense_codons, D61, h61 = sense_codon_system(codons, code, kd)
+    D61_svd_plus = numerical_svd_pseudoinverse(D61)
+    beta61_svd = D61_svd_plus @ np.array([float(v) for v in h61], dtype=float)
+    beta61_exact_float = np.array([float(v) for v in beta61], dtype=float)
+    cb.add("sense61_svd_vs_generic_exact_pinv_coefficients_max_abs", float(np.max(np.abs(beta61_svd-beta61_exact_float))), 0.0, ok=float(np.max(np.abs(beta61_svd-beta61_exact_float))) < 1e-11)
+    sequence_lines = [ln.strip() for ln in (data_dir / "reaction_center_L_subunit_example_rna.fasta").read_text(encoding="utf-8").splitlines() if ln.strip() and not ln.startswith(">")]
+    membrane_profile = membrane_profile_comparison("".join(sequence_lines), code, kd, window=19, ua_scale=4.5)
+    cb.add("membrane_profile_example_pearson_r", membrane_profile["pearson_r"], 0.9431233078335484, ok=abs(float(membrane_profile["pearson_r"]) - 0.9431233078335484) < 1e-12, kind="golden-value regression")
+    cb.add("membrane_profile_example_r2", membrane_profile["r2"], 0.8894815737788940, ok=abs(float(membrane_profile["r2"]) - 0.8894815737788940) < 1e-12, kind="golden-value regression")
+
+    # Topology.
+    pos_weights = position_pair_weights(code)
+    expected_pos_weights = {
+        ("A","G"):(0,1,14), ("A","C"):(2,0,9), ("A","U"):(0,0,9),
+        ("C","G"):(0,0,8), ("C","U"):(2,0,16), ("G","U"):(0,0,8),
+    }
+    cb.add("position_specific_pair_weights", pos_weights, expected_pos_weights)
+    totals = total_pair_weights(pos_weights)
+    cb.add("total_pair_weights", totals, {("A","G"):15,("A","C"):11,("A","U"):9,("C","G"):8,("C","U"):18,("G","U"):8})
+    cb.add("all_synonymous_hamming_one_pairs", sum(totals.values()), 69)
+    direct_syn_pairs = direct_synonymous_hamming_one_pairs(codons, code)
+    cb.add("all_synonymous_hamming_one_pairs_independent", len(direct_syn_pairs), 69)
+
+    gacu = ("G","A","C","U")
+    edges = build_cube_edges(codons, (gacu,gacu,gacu))
+    edge_score = score_edges(edges, code)
+    cb.add("GACU_cube_edge_count", len(edges), 144)
+    cb.add("GACU_synonymous_edges", edge_score["total_synonymous"], 44)
+    cb.add("GACU_nonsynonymous_edges", edge_score["total_nonsynonymous"], 100)
+    cb.add("GACU_positional_synonymous_decomposition", edge_score["by_position"], (4,1,39))
+    loops = loop_multiplicities(codons, code, gacu)
+    expected_loops = {"R":6,"L":6,"S":4,"A":3,"G":3,"P":3,"T":3,"V":3,"I":2,"X":2,
+                      "C":1,"D":1,"E":1,"F":1,"H":1,"K":1,"N":1,"Q":1,"Y":1,"M":0,"W":0}
+    cb.add("loop_multiplicities", loops, expected_loops)
+    cb.add("loop_total", sum(loops.values()), 44)
+    independent_loops = loop_multiplicities_by_fiber_pairs(codons, code, gacu)
+    cb.add("loop_multiplicities_independent_fiber_pairs", independent_loops, expected_loops)
+    comps = fiber_components(codons, code, gacu)
+    cb.add("arginine_component_count", len(comps["R"]), 1)
+    cb.add("leucine_component_count", len(comps["L"]), 1)
+    cb.add("serine_component_count", len(comps["S"]), 2)
+    compact = compactness_indices(deg, loops)
+    cb.add("compactness_R", compact["R"], 0.4, ok=abs(compact["R"] - 0.4) < 1e-12)  # type: ignore[operator]
+    cb.add("compactness_S", compact["S"], 4/15, ok=abs(compact["S"] - 4/15) < 1e-12)  # type: ignore[operator]
+
+    # Isotropic enumeration.
+    iso = isotropic_rows(codons, code, pos_weights)
+    cb.add("isotropic_oriented_path_count", len(iso), 24)
+    cb.add("isotropic_undirected_path_count", len({r["undirected"] for r in iso}), 12)
+    cb.add("isotropic_direct_vs_pair_weight_agreement", all(r["score"] == r["direct_score"] for r in iso), True)
+    iso_scores = [int(r["score"]) for r in iso]
+    cb.add("isotropic_minimum", min(iso_scores), 25)
+    cb.add("isotropic_maximum", max(iso_scores), 44)
+    max_undirected = {r["undirected"] for r in iso if r["score"] == 44}
+    cb.add("isotropic_unique_maximum_up_to_reversal", max_undirected, {canonical_undirected_path(gacu)})
+    mean_iso = sum(iso_scores)/24
+    var_iso = sum((x-mean_iso)**2 for x in iso_scores)/24
+    cb.add("isotropic_mean", mean_iso, 34.5)
+    cb.add("isotropic_variance", var_iso, 475/12, ok=abs(var_iso - 475/12) < 1e-12)
+    cb.add("isotropic_stddev", math.sqrt(var_iso), math.sqrt(475/12), ok=abs(math.sqrt(var_iso)-math.sqrt(475/12)) < 1e-12)
+
+    # Anisotropic enumeration.
+    spectra = positional_spectra(pos_weights)
+    cb.add("position_1_score_spectrum", spectra[0], Counter({2:16,0:4,4:4}))
+    cb.add("position_2_score_spectrum", spectra[1], Counter({0:12,1:12}))
+    cb.add("position_3_score_spectrum", spectra[2], Counter({25:4,26:4,31:4,33:4,38:4,39:4}))
+    aniso_poly = anisotropic_distribution_from_spectra(spectra)
+    aniso_direct = anisotropic_distribution_direct(pos_weights)
+    cb.add("anisotropic_distribution_convolution_vs_weight_sum", aniso_direct, aniso_poly)
+    aniso_cube_direct = anisotropic_distribution_by_cube_enumeration(codons, code)
+    cb.add("anisotropic_distribution_independent_cube_enumeration", aniso_cube_direct, aniso_poly)
+    cb.add("anisotropic_undirected_case_count", undirected_axis_order_triples(), 1728)
+    expected_dist = Counter({25:192,26:384,27:960,28:1536,29:960,30:384,31:384,32:192,33:960,34:960,
+                             35:960,36:960,37:192,38:384,39:384,40:960,41:1536,42:960,43:384,44:192})
+    cb.add("anisotropic_exact_distribution", aniso_poly, expected_dist)
+    cb.add("anisotropic_case_count", sum(aniso_poly.values()), 13824)
+    cb.add("anisotropic_score_support", sorted(aniso_poly), list(range(25,45)))
+    aniso_mean = sum(s*n for s,n in aniso_poly.items())/sum(aniso_poly.values())
+    aniso_var = sum(n*(s-aniso_mean)**2 for s,n in aniso_poly.items())/sum(aniso_poly.values())
+    cb.add("anisotropic_mean", aniso_mean, 34.5)
+    cb.add("anisotropic_variance", aniso_var, 30.25)
+    cb.add("anisotropic_stddev", math.sqrt(aniso_var), 5.5)
+    cb.add("anisotropic_symmetry_s_to_69_minus_s", all(aniso_poly[s] == aniso_poly[69-s] for s in aniso_poly), True)
+    cb.add("anisotropic_maximizer_count_oriented", aniso_poly[44], 192)
+    families_max = maximum_families(pos_weights)
+    cb.add("position_1_maximum", families_max[1]["maximum"], 4)
+    cb.add("position_2_maximum", families_max[2]["maximum"], 1)
+    cb.add("position_3_maximum", families_max[3]["maximum"], 39)
+    common = set(families_max[1]["undirected"]) & set(families_max[2]["undirected"]) & set(families_max[3]["undirected"])
+    cb.add("unique_common_undirected_path", common, {canonical_undirected_path(gacu)})
+    cb.add("anisotropic_undirected_maximizers", 192 // 8, 24)
+
+    # General word-space theorem: small exact cases plus the genetic-code specialization.
+    general_cases = []
+    for q, ell in [(2,2),(2,3),(3,2),(3,3),(4,2),(4,3)]:
+        case = verify_case(q, ell)
+        general_cases.append(case)
+        cb.add(f"general_word_space_rank_q{q}_l{ell}", case["rank"], case["predicted_rank"])
+        cb.add(f"general_word_space_MP_q{q}_l{ell}", all(case["mp"]), True)
+    codon_case = general_cases[-1]
+    cb.add("general_formula_recovers_codon_right_nullity", codon_case["right_nullity"], 2)
+    cb.add("general_formula_recovers_codon_left_nullity", codon_case["left_nullity"], 54)
+
+    # Combinatorial code spaces.
+    n_all = unrestricted_maps()
+    n_surj_ie = surjective_maps_inclusion_exclusion()
+    n_surj_st = surjective_maps_stirling()
+    n_named = named_degeneracy_maps()
+    n_multi = degeneracy_multiset_maps()
+    cb.add("surjection_formula_equivalence", n_surj_ie, n_surj_st)
+    cb.add("unrestricted_map_count", n_all, 21**64)
+    cb.add("surjective_fraction", n_surj_ie/n_all, 0.360557, ok=abs(n_surj_ie/n_all - 0.360557) < 1e-6)
+    cb.add("named_degeneracy_map_count_order_of_magnitude", math.log10(n_named), 69.36479073774173, ok=abs(math.log10(n_named)-69.36479073774173) < 1e-12)
+    cb.add("degeneracy_multiset_map_count_order_of_magnitude", math.log10(n_multi), 80.05397912871733, ok=abs(math.log10(n_multi)-80.05397912871733) < 1e-12)
+
+    report = {
+        "package": "Mathematics of the Genetic Code in a Python Program",
+        "version": "1.1.1",
+        "summary": {
+            "checks": len(cb.checks), "passed": cb.passed, "failed": cb.failed, "all_pass": cb.failed == 0,
+            "by_kind": dict(Counter(c["kind"] for c in cb.checks)),
+        },
+        "checks": cb.checks,
+        "matrix": {
+            "shape": D.shape, "rank": D.rank(), "gram_eigenvalues": {str(k):v for k,v in G.eigenvals().items()},
+            "pseudoinverse_values": sorted(str(v) for v in set(Dplus)),
+            "projector_by_hamming": {str(k): [str(v) for v in sorted(vals)] for k,vals in hvals.items()},
+            "svd_exact_comparison": {
+                "rank_from_svd": svd_diag["rank_from_svd"],
+                "singular_values": svd_diag["singular_values"],
+                "max_abs_difference_from_exact": svd_diag["max_abs_difference_from_exact"],
+                "frobenius_difference_from_exact": svd_diag["frobenius_difference_from_exact"],
+                "moore_penrose_residuals": svd_diag["moore_penrose_residuals"],
+            },
+        },
+        "hydropathy": {
+            "coefficients_exact": {k:str(v) for k,v in beta_map.items()},
+            "coefficients_decimal": {k:float(v) for k,v in beta_map.items()},
+            "ranges_exact": [str(v) for v in block_ranges(beta)],
+            "qadd": float(qadd),
+            "amino_acid_reconstruction": {k:float(v) for k,v in aa_recon.items()},
+            "residuals": {k:float(v) for k,v in residuals.items()},
+            "regression": {k:float(sp.N(v,18)) for k,v in regression.items()},
+            "sense_61_minimum_norm_coefficients": {f"{p+1}{n}": float(beta61[i]) for i,(p,n) in enumerate([(p,n) for p in range(3) for n in ALPHABET])},
+            "second_position_families": families,
+            "complete64_svd_vs_exact_beta_max_abs": float(np.max(np.abs(beta_svd-beta_exact_float))),
+            "sense61_svd_vs_generic_exact_beta_max_abs": float(np.max(np.abs(beta61_svd-beta61_exact_float))),
+            "membrane_profile_example": {
+                "pearson_r": float(membrane_profile["pearson_r"]),
+                "r2": float(membrane_profile["r2"]),
+                "window": int(membrane_profile["window"]),
+                "ua_scale": float(membrane_profile["ua_scale"]),
+                "scope_note": "Single deposited pufL example; not a general membrane-protein benchmark.",
+            },
+            "within_fiber_ranges": {k:[float(v[0]),float(v[1])] for k,v in within_fiber_ranges(codons,code,hhat).items()},
+        },
+        "topology": {
+            "position_pair_weights": {"-".join(k): list(v) for k,v in pos_weights.items()},
+            "total_pair_weights": {"-".join(k): v for k,v in totals.items()},
+            "GACU": {"vertices":64,"edges":144,"synonymous":44,"nonsynonymous":100,"by_position":[4,1,39]},
+            "loop_multiplicities": loops,
+            "component_counts": {k:len(v) for k,v in comps.items()},
+            "compactness": compact,
+            "isotropic_score_distribution": dict(sorted(Counter(iso_scores).items())),
+            "anisotropic_score_distribution": dict(sorted(aniso_poly.items())),
+            "maximum_families": _jsonable(families_max),
+        },
+        "combinatorics": {
+            "all_input_complete": n_all,
+            "surjective": n_surj_ie,
+            "surjective_fraction": n_surj_ie/n_all,
+            "degeneracy_multiset": n_multi,
+            "named_degeneracy": n_named,
+            "bits": {
+                "all_input_complete": log2_bits(n_all),
+                "surjective": log2_bits(n_surj_ie),
+                "degeneracy_multiset": log2_bits(n_multi),
+                "named_degeneracy": log2_bits(n_named),
+            },
+            "exactly_three_stops_anywhere_unrestricted_amino_acids": exactly_three_stops_anywhere(False),
+            "exactly_three_stops_anywhere_surjective_amino_acids": exactly_three_stops_anywhere(True),
+            "fixed_standard_stops_unrestricted_amino_acids": fixed_three_stops(False),
+            "fixed_standard_stops_surjective_amino_acids": fixed_three_stops(True),
+            "fixed_standard_stops_and_named_amino_acid_degeneracies": fixed_stops_and_named_amino_acid_degeneracies(),
+        },
+        "scope_notes": [
+            "The exact input-space, hydropathy, topology, exhaustive-search, and code-space calculations are regenerated from declared data tables.",
+            "The membrane-profile artifact is a fresh programmatic calculation from the deposited pufL sequence and documented parameters; it is not a historical-image reproduction.",
+            "Figure 15 is intentionally absent until a rigorously specified null-model module is implemented.",
+            "Combinatorial code-space counts define mathematical ensembles, not historical biological probabilities.",
+        ],
+    }
+
+    if write_results:
+        with (results_dir / "verification.json").open("w", encoding="utf-8") as f:
+            json.dump(_jsonable(report), f, indent=2, sort_keys=True)
+
+        with (results_dir / "hydropathy_coefficients.csv").open("w", newline="", encoding="utf-8") as f:
+            w = csv.writer(f)
+            w.writerow(["coordinate","exact","decimal"])
+            for key, val in beta_map.items():
+                w.writerow([key, str(val), f"{float(val):.9f}"])
+
+        with (results_dir / "isotropic_scores.csv").open("w", newline="", encoding="utf-8") as f:
+            w = csv.writer(f)
+            w.writerow(["path","reverse","undirected","L1","L2","L3","score","direct_score"])
+            for row in sorted(iso, key=lambda r:(-int(r["score"]), "".join(r["path"]))):
+                w.writerow(["-".join(row["path"]), "-".join(row["reverse"]), "-".join(row["undirected"]), row["L1"],row["L2"],row["L3"],row["score"],row["direct_score"]])
+
+        with (results_dir / "anisotropic_distribution.csv").open("w", newline="", encoding="utf-8") as f:
+            w = csv.writer(f)
+            w.writerow(["score","oriented_count"])
+            for score, count in sorted(aniso_poly.items()):
+                w.writerow([score,count])
+
+        with (results_dir / "loop_multiplicities.csv").open("w", newline="", encoding="utf-8") as f:
+            w = csv.writer(f)
+            w.writerow(["output","degeneracy","loops","component_count","compactness"])
+            for output in sorted(deg):
+                w.writerow([output,deg[output],loops[output],len(comps[output]),"" if compact[output] is None else f"{compact[output]:.12g}"])
+
+    return report

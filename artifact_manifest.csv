@@ -1,0 +1,119 @@
+from __future__ import annotations
+
+import numpy as np
+import sympy as sp
+
+from .data import COORDINATES
+
+
+def build_incidence_matrix(codons: list[str]) -> sp.Matrix:
+    return sp.Matrix([
+        [1 if codon[p] == nucleotide else 0 for p, nucleotide in COORDINATES]
+        for codon in codons
+    ])
+
+
+def gram_matrix(D: sp.Matrix) -> sp.Matrix:
+    return D.T * D
+
+
+def exact_pseudoinverse(D: sp.Matrix) -> sp.Matrix:
+    if D.shape != (64, 12):
+        raise ValueError("Closed-form codon pseudoinverse expects a 64 x 12 matrix")
+    return sp.Rational(1, 16) * D.T - sp.Rational(1, 96) * sp.ones(12, 64)
+
+
+def generic_exact_pseudoinverse(D: sp.Matrix) -> sp.Matrix:
+    """Independent exact Moore–Penrose pseudoinverse via SymPy's generic algorithm."""
+    return D.pinv()
+
+
+def numerical_svd(D: sp.Matrix) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Explicit numerical SVD of D using NumPy."""
+    A = np.array(D.tolist(), dtype=float)
+    return np.linalg.svd(A, full_matrices=False)
+
+
+def numerical_svd_pseudoinverse(D: sp.Matrix) -> np.ndarray:
+    """Build D+ explicitly from U, singular values, and V^T rather than np.linalg.pinv."""
+    U, s, Vt = numerical_svd(D)
+    tol = np.finfo(float).eps * max(D.shape) * s[0]
+    inv = np.array([1.0 / value if value > tol else 0.0 for value in s], dtype=float)
+    return Vt.T @ np.diag(inv) @ U.T
+
+
+def svd_pseudoinverse_diagnostics(D: sp.Matrix, exact: sp.Matrix) -> dict[str, object]:
+    """Compare explicit numerical-SVD D+ with the closed-form exact D+."""
+    svd_plus = numerical_svd_pseudoinverse(D)
+    exact_float = np.array(exact.tolist(), dtype=float)
+    delta = svd_plus - exact_float
+    A = np.array(D.tolist(), dtype=float)
+    singular_values = numerical_svd(D)[1]
+    mp = {
+        "D_Dplus_D_minus_D_max_abs": float(np.max(np.abs(A @ svd_plus @ A - A))),
+        "Dplus_D_Dplus_minus_Dplus_max_abs": float(np.max(np.abs(svd_plus @ A @ svd_plus - svd_plus))),
+        "DDplus_symmetry_max_abs": float(np.max(np.abs((A @ svd_plus).T - A @ svd_plus))),
+        "DplusD_symmetry_max_abs": float(np.max(np.abs((svd_plus @ A).T - svd_plus @ A))),
+    }
+    return {
+        "singular_values": [float(x) for x in singular_values],
+        "rank_from_svd": int(np.sum(singular_values > np.finfo(float).eps * max(D.shape) * singular_values[0])),
+        "max_abs_difference_from_exact": float(np.max(np.abs(delta))),
+        "frobenius_difference_from_exact": float(np.linalg.norm(delta)),
+        "moore_penrose_residuals": mp,
+        "matrix": svd_plus,
+    }
+
+
+def moore_penrose_checks(D: sp.Matrix, Dplus: sp.Matrix) -> tuple[bool, bool, bool, bool]:
+    return (
+        D * Dplus * D == D,
+        Dplus * D * Dplus == Dplus,
+        (D * Dplus).T == D * Dplus,
+        (Dplus * D).T == Dplus * D,
+    )
+
+
+def hamming_distance(a: str, b: str) -> int:
+    return sum(x != y for x, y in zip(a, b))
+
+
+def hamming_sphere_populations(codons: list[str], center: str) -> dict[int, int]:
+    out = {0: 0, 1: 0, 2: 0, 3: 0}
+    for codon in codons:
+        out[hamming_distance(center, codon)] += 1
+    return out
+
+
+def projector(D: sp.Matrix, Dplus: sp.Matrix) -> sp.Matrix:
+    return D * Dplus
+
+
+def projector_values_by_hamming(codons: list[str], P: sp.Matrix) -> dict[int, set[sp.Rational]]:
+    out: dict[int, set[sp.Rational]] = {0: set(), 1: set(), 2: set(), 3: set()}
+    for i, a in enumerate(codons):
+        for j, b in enumerate(codons):
+            out[hamming_distance(a, b)].add(sp.Rational(P[i, j]))
+    return out
+
+
+def expected_gram() -> sp.Matrix:
+    I4 = sp.eye(4)
+    J4 = sp.ones(4, 4)
+    blocks = []
+    for i in range(3):
+        row = []
+        for j in range(3):
+            row.append(16 * I4 if i == j else 4 * J4)
+        blocks.append(row)
+    return sp.Matrix.vstack(*[sp.Matrix.hstack(*row) for row in blocks])
+
+
+def explicit_right_null_vectors() -> tuple[sp.Matrix, sp.Matrix]:
+    """Two simple independent gauge directions between the three positional blocks."""
+    one = sp.ones(4, 1)
+    zero = sp.zeros(4, 1)
+    return (
+        sp.Matrix.vstack(one, -one, zero),
+        sp.Matrix.vstack(one, zero, -one),
+    )

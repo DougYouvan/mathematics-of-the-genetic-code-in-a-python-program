@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mathematics-genetic-code-python"
+version = "1.1.1"
+description = "Executable mathematics of the standard genetic code for Python programmers"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["numpy>=2.0,<3", "sympy>=1.12,<2", "matplotlib>=3.8,<4"]
+authors = [{name = "Douglas C. Youvan"}]
+license = {text = "MIT"}
+
+[tool.setuptools.packages.find]
+include = ["genetic_code_math*"]

@@ -1,0 +1,566 @@
+{
+  "book_title": "Mathematics of the Genetic Code in a Python Program",
+  "build_timestamp_utc": "2026-08-08T20:02:12.958758+00:00",
+  "canonical_distribution": "GitHub/source-tree ZIP; the wheel is library-only and is not the archival reproducibility unit.",
+  "deterministic_generated_files_sha256": "a8bdd2c0819888a9a58e240c64bbb6d71efc33806970dbe0780de8b5b2f77fbd",
+  "environment": {
+    "matplotlib": "3.10.8",
+    "numpy": "2.3.5",
+    "package_version": "1.1.1",
+    "platform": "Linux-6.18.35-x86_64-with-glibc2.41",
+    "python": "3.13.5",
+    "python_implementation": "CPython",
+    "sympy": "1.14.0"
+  },
+  "figure_15_status": "Not generated. Reserved for a future rigorously specified null-model module.",
+  "figure_count": 14,
+  "figures": [
+    "results/figures/Figure_01.png",
+    "results/figures/Figure_02.png",
+    "results/figures/Figure_03.png",
+    "results/figures/Figure_04.png",
+    "results/figures/Figure_05.png",
+    "results/figures/Figure_06.png",
+    "results/figures/Figure_07.png",
+    "results/figures/Figure_08.png",
+    "results/figures/Figure_09.png",
+    "results/figures/Figure_10.png",
+    "results/figures/Figure_11.png",
+    "results/figures/Figure_12.png",
+    "results/figures/Figure_13.png",
+    "results/figures/Figure_14.png"
+  ],
+  "generated_files": [
+    {
+      "path": "results/anisotropic_distribution.csv",
+      "sha256": "09f2ad6c10a19777bd209a6ac9016ee64b73af0ac235e8ff7f7cef76c4e2bf8a",
+      "size_bytes": 184
+    },
+    {
+      "path": "results/environment.json",
+      "sha256": "0de72227aea04b1cde465372334754e7c99507ceabe18a1e8f2093f00bfd88c0",
+      "size_bytes": 212
+    },
+    {
+      "path": "results/figures/Figure_01.csv",
+      "sha256": "c5f6262a6e8f74b267128a213e61baa23274f6467e8e0f6db610bf1a93a411f4",
+      "size_bytes": 124
+    },
+    {
+      "path": "results/figures/Figure_01.png",
+      "sha256": "39e25d807f6364f49e3d86ba2fc66edcee556c319edb4a0b4ded45c82a4f1c15",
+      "size_bytes": 41317
+    },
+    {
+      "path": "results/figures/Figure_02.csv",
+      "sha256": "8318be42f0b57dc1814ad93483d465d1a73047a5f3833a93fa4f232e42b58874",
+      "size_bytes": 2034
+    },
+    {
+      "path": "results/figures/Figure_02.png",
+      "sha256": "d6c03e83c66a102d7605bed0fb7fc55574c963bebdb36e5d40e0202dee6150df",
+      "size_bytes": 141767
+    },
+    {
+      "path": "results/figures/Figure_03.csv",
+      "sha256": "15bab89d786ad97e0e668f2eb373d9c72c3e02e92b5eb91a9ad5d6808223f2a3",
+      "size_bytes": 129
+    },
+    {
+      "path": "results/figures/Figure_03.png",
+      "sha256": "3dbc70726760d5ec8f463264749268a0636cdb5c7705697cd5c0c3b4e746ce2e",
+      "size_bytes": 37413
+    },
+    {
+      "path": "results/figures/Figure_04.csv",
+      "sha256": "7cea444ffbaae762ea8b0bf8e915aff9544813cb7883b8f6aecc533fddfa5fff",
+      "size_bytes": 5052
+    },
+    {
+      "path": "results/figures/Figure_04.png",
+      "sha256": "b3607b97f40d3926ce96036d27938fb04f275650ab539391c2c9bc11f34e423c",
+      "size_bytes": 46540
+    },
+    {
+      "path": "results/figures/Figure_05.csv",
+      "sha256": "d57564299310a19f2420f62b1a66ab733b9a804edf40d219bd0a6da87211d96f",
+      "size_bytes": 114
+    },
+    {
+      "path": "results/figures/Figure_05.png",
+      "sha256": "6bc963792584d60f8a70a6d23d2de69d2af5a30d71d5795cad50917c971b6312",
+      "size_bytes": 50881
+    },
+    {
+      "path": "results/figures/Figure_06.csv",
+      "sha256": "100b6f22dcbde0ea421b3586631a74c90d5c7bad51ddec4647b5386b7a8d8d1c",
+      "size_bytes": 418
+    },
+    {
+      "path": "results/figures/Figure_06.png",
+      "sha256": "3e1ac6fecf1450a4bf69d970a079bbbdb781bd53fec2a331865176516270ac53",
+      "size_bytes": 61054
+    },
+    {
+      "path": "results/figures/Figure_07.csv",
+      "sha256": "c3c9e41553fbd1768f0778ff4316ba0b6afaadbe03e320da9e169ff524cc98c1",
+      "size_bytes": 424
+    },
+    {
+      "path": "results/figures/Figure_07.json",
+      "sha256": "068cdc4e83c376d0c91f258cc80ddc741126e5d29363a56c5ba287f4e4b037b9",
+      "size_bytes": 201
+    },
+    {
+      "path": "results/figures/Figure_07.png",
+      "sha256": "766021a3895f4974eab16bdb85ea847b05ff051c4983d0cfb2a45275892a3829",
+      "size_bytes": 99585
+    },
+    {
+      "path": "results/figures/Figure_08.csv",
+      "sha256": "0047e99d328049833273f5fcaa8317d8408e150398ea93e1f6ecee4296970f4e",
+      "size_bytes": 11731
+    },
+    {
+      "path": "results/figures/Figure_08.json",
+      "sha256": "24e100dec138bcffe7f1dc774fa92d8c24545c50208295c5dcc00ef08974d5a8",
+      "size_bytes": 450
+    },
+    {
+      "path": "results/figures/Figure_08.png",
+      "sha256": "9cf72aac1ef181ffc6fa56c3babcc498ab4efa06da16377403e3ccff4223d0e6",
+      "size_bytes": 204825
+    },
+    {
+      "path": "results/figures/Figure_09.json",
+      "sha256": "b89a2c9a40fd1c9cfa243c9a5bc21a215f799962c3d153cedac8e72cc8fce181",
+      "size_bytes": 14490
+    },
+    {
+      "path": "results/figures/Figure_09.png",
+      "sha256": "9d6081593f03c6a667a6cef404efe8a13b6f7e54a2039b29cefe2673e929ecdb",
+      "size_bytes": 100210
+    },
+    {
+      "path": "results/figures/Figure_10.csv",
+      "sha256": "d2dd481d359a6b5e904d9cabaae4548394dc60ede2b314f41ff110c555e39403",
+      "size_bytes": 501
+    },
+    {
+      "path": "results/figures/Figure_10.json",
+      "sha256": "1a2dce94c6e323614b46431c1905409f8d96f6468a7b52aa744364190048ec3f",
+      "size_bytes": 88
+    },
+    {
+      "path": "results/figures/Figure_10.png",
+      "sha256": "66968417dd33414ab123d0ba0001f217093c51144eb775d0014a282f80a28868",
+      "size_bytes": 552602
+    },
+    {
+      "path": "results/figures/Figure_11.csv",
+      "sha256": "2635c3d665f022ef0ca4bcfaaa392f25d2ce27e70441b4ab5778bbebbd130056",
+      "size_bytes": 136
+    },
+    {
+      "path": "results/figures/Figure_11.png",
+      "sha256": "ee97906c08b99f8667098f34e44183b561ef8298f4b58dcaadc4340f6d5e825f",
+      "size_bytes": 41473
+    },
+    {
+      "path": "results/figures/Figure_12.csv",
+      "sha256": "3d90d46366e72a37aaf66115a14d81d580f2b13831c380a23e713b11d4931ce5",
+      "size_bytes": 965
+    },
+    {
+      "path": "results/figures/Figure_12.png",
+      "sha256": "0408db6a38e18cecc94ae490b8d8fe4218efac2fd9fa9e3e0a5addc2d5278153",
+      "size_bytes": 72150
+    },
+    {
+      "path": "results/figures/Figure_13.csv",
+      "sha256": "09f2ad6c10a19777bd209a6ac9016ee64b73af0ac235e8ff7f7cef76c4e2bf8a",
+      "size_bytes": 184
+    },
+    {
+      "path": "results/figures/Figure_13.png",
+      "sha256": "bc1a48c92113cdc76d868383bfd8af1d08d250ef28e3bc722d035eae211736b1",
+      "size_bytes": 80780
+    },
+    {
+      "path": "results/figures/Figure_14.json",
+      "sha256": "6950bf9a03f3fb84ab313f7b3874343e8b3538fae8ab09fd265dfb3f61b42f33",
+      "size_bytes": 2286
+    },
+    {
+      "path": "results/figures/Figure_14.png",
+      "sha256": "b73e49428b5da28c19971d625cbec46e11b53f0e9f96e3b37c0b135d5353d3b0",
+      "size_bytes": 98779
+    },
+    {
+      "path": "results/hydropathy_coefficients.csv",
+      "sha256": "7dceb0783a760c2a6921ee73b860767d324e157b868690a6f289f475a523d3b2",
+      "size_bytes": 332
+    },
+    {
+      "path": "results/isotropic_scores.csv",
+      "sha256": "3d90d46366e72a37aaf66115a14d81d580f2b13831c380a23e713b11d4931ce5",
+      "size_bytes": 965
+    },
+    {
+      "path": "results/loop_multiplicities.csv",
+      "sha256": "1469d1f75c28baf0a4bfb05cd004b5cd779adf26c75aba30ea4d49ec82ea45cd",
+      "size_bytes": 335
+    },
+    {
+      "path": "results/svd_exact_comparison.json",
+      "sha256": "ebf09851e0935f0c556ea69d7e94007721f9562ccb4e019bb3c9ca3fa81508a1",
+      "size_bytes": 1224
+    },
+    {
+      "path": "results/tables/Table_01.csv",
+      "sha256": "62b4e303d9794b7b88ed2d300fb7c14d8ae00e1380442d1cabd561ff535423a6",
+      "size_bytes": 462
+    },
+    {
+      "path": "results/tables/Table_01.png",
+      "sha256": "42a6717164ea9ff0c0830872f1509d922e8434b8c98270b449ef3b067f394f9a",
+      "size_bytes": 137585
+    },
+    {
+      "path": "results/tables/Table_02.csv",
+      "sha256": "881823977cc550362e196715043e8e6ac267e50e1a9b85478bbc20943de3fa26",
+      "size_bytes": 387
+    },
+    {
+      "path": "results/tables/Table_02.png",
+      "sha256": "de461aba8707cb5ae491df235727ccbf3d25c9cc3f049e2ff03b2b596fda4a14",
+      "size_bytes": 119440
+    },
+    {
+      "path": "results/tables/Table_03.csv",
+      "sha256": "a70c7172ec048031e2545cf89ef10f3723cda7375c17173f9f1370f88453b481",
+      "size_bytes": 305
+    },
+    {
+      "path": "results/tables/Table_03.png",
+      "sha256": "5255b02679822c562c235d1cb92f3b9c9a35877fe8bd98d26e28c218f5f023a5",
+      "size_bytes": 92598
+    },
+    {
+      "path": "results/tables/Table_04.csv",
+      "sha256": "1e35b293fa78dcdcd2a0c15f35439b11aff0f4d7dbd27426d5216f0579876e74",
+      "size_bytes": 379
+    },
+    {
+      "path": "results/tables/Table_04.png",
+      "sha256": "da306106d12ae40d903970c25fa9de31ead7eca0efbabfd81b544c92ddbd6e84",
+      "size_bytes": 106414
+    },
+    {
+      "path": "results/tables/Table_05.csv",
+      "sha256": "e058b8400dfd445f4bb40ff1c080a18706dafb484f2ecc9021521ef598222c1a",
+      "size_bytes": 148
+    },
+    {
+      "path": "results/tables/Table_05.png",
+      "sha256": "77155a3dbe88587dd527dbe07f0602cde76107b4fb6a65005d25911df296979d",
+      "size_bytes": 49141
+    },
+    {
+      "path": "results/tables/Table_06.csv",
+      "sha256": "b0deb3f87cddcff0f10f90491709e36a8e45327b564e3c325c90d4d27d65ed37",
+      "size_bytes": 880
+    },
+    {
+      "path": "results/tables/Table_06.png",
+      "sha256": "2bfa6a0dcef86fbed43ca8f2c73f7e69969752c736f6020e4f9f0014ed11aab7",
+      "size_bytes": 173568
+    },
+    {
+      "path": "results/tables/Table_07.csv",
+      "sha256": "65fdda4e44d8b6e9457a2b767a693a9b77126ce4b2d9250b5848415f6d661ca6",
+      "size_bytes": 139
+    },
+    {
+      "path": "results/tables/Table_07.png",
+      "sha256": "0eda29c2a1e80f17bdb30ed82fd71ca3405c44d1e6e2a3d6f7512a1aa37e21f8",
+      "size_bytes": 41534
+    },
+    {
+      "path": "results/tables/Table_08.csv",
+      "sha256": "4a4057b17481662fc885dc42058c3d2c770c8c9a79de072c3d3f103ae0bf11fd",
+      "size_bytes": 268
+    },
+    {
+      "path": "results/tables/Table_08.png",
+      "sha256": "d7b108cdf0246576200656f19e06923e3d0708b7d394059bd54c10679aebef76",
+      "size_bytes": 68331
+    },
+    {
+      "path": "results/tables/Table_09.csv",
+      "sha256": "24a121daa4277b8e8d6133746562effc5a57e90e2b33dc0361b8ff080f30e409",
+      "size_bytes": 20861
+    },
+    {
+      "path": "results/tables/Table_09.png",
+      "sha256": "23412eb49eaa2cec05d6d4998bce88730d15884e67325495ca42f07a73404223",
+      "size_bytes": 459672
+    },
+    {
+      "path": "results/verification.json",
+      "sha256": "ae3cacc92e647564091f85345a9f2ade634e070e3b1b2df2245bc5fb11e55f4e",
+      "size_bytes": 244634
+    }
+  ],
+  "input_data": [
+    {
+      "path": "data/SOURCES.md",
+      "sha256": "ab4c825a85aa19acd84e48e13beb65624bb7eaaec74d6dff23c7e559e150f557",
+      "size_bytes": 1715
+    },
+    {
+      "path": "data/kyte_doolittle.csv",
+      "sha256": "c1409f6c110b2d657b764641663c51f436468c6ad0e9494d1ee9e5fb218bd9bc",
+      "size_bytes": 896
+    },
+    {
+      "path": "data/reaction_center_L_subunit_example_README.txt",
+      "sha256": "6d78f52ebbb9992cbec5afd970ff6a7247159f6db28adf356ee3ec1f36101858",
+      "size_bytes": 397
+    },
+    {
+      "path": "data/reaction_center_L_subunit_example_rna.fasta",
+      "sha256": "c606b5acb2c869edc2111da7f155a8dcdf9c1e9a99621e05034824d79752da79",
+      "size_bytes": 940
+    },
+    {
+      "path": "data/reaction_center_L_subunit_example_source.txt",
+      "sha256": "ac939c4d5d7da6933b74a8cf4a71d07d176bd0a310ff76244d91393c9a185e72",
+      "size_bytes": 457
+    },
+    {
+      "path": "data/standard_rna_code.csv",
+      "sha256": "62b4e303d9794b7b88ed2d300fb7c14d8ae00e1380442d1cabd561ff535423a6",
+      "size_bytes": 462
+    }
+  ],
+  "machine_readable_siblings": [
+    "results/figures/Figure_01.csv",
+    "results/figures/Figure_02.csv",
+    "results/figures/Figure_03.csv",
+    "results/figures/Figure_04.csv",
+    "results/figures/Figure_05.csv",
+    "results/figures/Figure_06.csv",
+    "results/figures/Figure_07.csv",
+    "results/figures/Figure_07.json",
+    "results/figures/Figure_08.csv",
+    "results/figures/Figure_08.json",
+    "results/figures/Figure_09.json",
+    "results/figures/Figure_10.csv",
+    "results/figures/Figure_10.json",
+    "results/figures/Figure_11.csv",
+    "results/figures/Figure_12.csv",
+    "results/figures/Figure_13.csv",
+    "results/figures/Figure_14.json",
+    "results/tables/Table_01.csv",
+    "results/tables/Table_02.csv",
+    "results/tables/Table_03.csv",
+    "results/tables/Table_04.csv",
+    "results/tables/Table_05.csv",
+    "results/tables/Table_06.csv",
+    "results/tables/Table_07.csv",
+    "results/tables/Table_08.csv",
+    "results/tables/Table_09.csv"
+  ],
+  "manifest_note": "Manifest hashes exclude artifact_manifest.json/csv to avoid self-referential checksums. Build timestamp is intentionally non-deterministic; generated-file hashes are deterministic within the recorded environment.",
+  "package_version": "1.1.1",
+  "program_source": {
+    "files": [
+      {
+        "path": ".github/workflows/verify.yml",
+        "sha256": "35d8cdb386d4cb2156c7751bc628743b84183ec6c94713943212dcc5dd0d078c",
+        "size_bytes": 610
+      },
+      {
+        "path": "BOOK_TARGET.md",
+        "sha256": "2f94a851364ca35a336e4836b9efc711dff5ac041351e3dc043f47dc0a31b625",
+        "size_bytes": 625
+      },
+      {
+        "path": "CHANGELOG.md",
+        "sha256": "24b90fa9a2f1808dc3e21a6b2eb24d2c1f145e46592b1295933fc0cfea44adf2",
+        "size_bytes": 2426
+      },
+      {
+        "path": "LICENSE",
+        "sha256": "ae98f814d67457e2b52bc5e309f87ff8ee6eb51fe59d0f92b4417b8bdb9f3410",
+        "size_bytes": 565
+      },
+      {
+        "path": "LICENSE-CC-BY-4.0",
+        "sha256": "13fdf7a3259b0593a15ff75c5196cc81ae877b1492fa450772ccb5e7ef579e23",
+        "size_bytes": 677
+      },
+      {
+        "path": "LICENSE-MIT",
+        "sha256": "15ae960dba3baa165f222c10ce308f4a4fdab78b5f19c805dbbf663c8f7586d3",
+        "size_bytes": 1074
+      },
+      {
+        "path": "README.md",
+        "sha256": "35747a6d0cea56bfcf9c9fe772f59fb66c22bfdf44e037e3476dbe62d4243c6c",
+        "size_bytes": 7485
+      },
+      {
+        "path": "data/SOURCES.md",
+        "sha256": "ab4c825a85aa19acd84e48e13beb65624bb7eaaec74d6dff23c7e559e150f557",
+        "size_bytes": 1715
+      },
+      {
+        "path": "docs/ARCHITECTURE.md",
+        "sha256": "23a989b1ce021366fbeb3814e7953a4daec0727a2e61ac51108fb98c7a50aa1c",
+        "size_bytes": 1599
+      },
+      {
+        "path": "docs/BOOK_ARTIFACT_CROSSWALK.md",
+        "sha256": "32ed8079046f52f52262a92f174f7559efd4a9abc2343c66dc1697166a9a9bbf",
+        "size_bytes": 2017
+      },
+      {
+        "path": "docs/REPRODUCIBILITY.md",
+        "sha256": "f62cbc3729106492d7435335143700c164929b3477825d22e380c92214f265f5",
+        "size_bytes": 904
+      },
+      {
+        "path": "docs/RESULTS.md",
+        "sha256": "b6de9b24b71495b233b44ecb12362af2ef4a77ad2539de792555d0c39ef96736",
+        "size_bytes": 1435
+      },
+      {
+        "path": "docs/ROADMAP.md",
+        "sha256": "44279004f353f37f2642452f72b84acc786a933f1734794fb60252c40c1bfffd",
+        "size_bytes": 811
+      },
+      {
+        "path": "docs/SCOPE.md",
+        "sha256": "e488e33d02c10590fac869dc963e955c380eb29687c4838bd6ba84232d635e4c",
+        "size_bytes": 1159
+      },
+      {
+        "path": "genetic_code_math/__init__.py",
+        "sha256": "99d5e346ec38c2f7614d90cc6b2fa47896f13a2c0221f85fd05ca95417af6072",
+        "size_bytes": 96
+      },
+      {
+        "path": "genetic_code_math/artifacts.py",
+        "sha256": "17e3ea889b2c576a2b0d2527b14e1474267d017d00f5dbcd4f5307c79c062bf4",
+        "size_bytes": 36729
+      },
+      {
+        "path": "genetic_code_math/combinatorics.py",
+        "sha256": "aa2e77e199bb070dfc973f0b50b2c70f5ccc4a1a94cbbd7387c3949845ae77ed",
+        "size_bytes": 1748
+      },
+      {
+        "path": "genetic_code_math/data.py",
+        "sha256": "fd06358b84ee539ae31653b47240355b82e429e59e3ae45e0acc1720ec1d8270",
+        "size_bytes": 2368
+      },
+      {
+        "path": "genetic_code_math/general_word_space.py",
+        "sha256": "f8353332cfe521e9af56ea464e70f2bc68676b99a247e53494b315da663db4b9",
+        "size_bytes": 1449
+      },
+      {
+        "path": "genetic_code_math/hydropathy.py",
+        "sha256": "49ce3b29c7f999f8ef4410026ca03537f7372d6a4f2f058ddc0ab4a29f5abd27",
+        "size_bytes": 6524
+      },
+      {
+        "path": "genetic_code_math/matrix.py",
+        "sha256": "979cfdb7d8dd13ce324c50fbecb1fbfba8842775da77639053c94b825aba55ff",
+        "size_bytes": 4133
+      },
+      {
+        "path": "genetic_code_math/release.py",
+        "sha256": "2318912977f2a893038ec5c88f0db3e7f7c135fe50d239dae13dc98445ff3936",
+        "size_bytes": 8428
+      },
+      {
+        "path": "genetic_code_math/topology.py",
+        "sha256": "55ad1040928c9545ae1860925aab09b0bb49d70fd31babca799891d1cb01064f",
+        "size_bytes": 10186
+      },
+      {
+        "path": "genetic_code_math/verify.py",
+        "sha256": "3fe30467fe4cb0168bead12a7ba63a252136503bd372d9a6e7c00c40987d5635",
+        "size_bytes": 25982
+      },
+      {
+        "path": "pyproject.toml",
+        "sha256": "f98be0cf6c30efd7738e1c99bd1f1a4570132eaf14239026e3ae6b8897997b52",
+        "size_bytes": 508
+      },
+      {
+        "path": "requirements-lock.txt",
+        "sha256": "5bf39a7edbf0296a76319c3dba8ce1c6db1d2d490c12a2093ba4737dda6f46de",
+        "size_bytes": 308
+      },
+      {
+        "path": "requirements.txt",
+        "sha256": "98fc416e365f23718d441c0c24c8d14b4d3ebb8f6da73130bfc4e299e852f591",
+        "size_bytes": 48
+      },
+      {
+        "path": "run_verify.py",
+        "sha256": "89042fd43790e6ba325cb41870646da395aab654c0b9009ae2bf0d2289eaf22c",
+        "size_bytes": 1346
+      },
+      {
+        "path": "tests/test_data.py",
+        "sha256": "322a9263b5064588648b1e7eabe863d6eaa6960e60fb0724a1c9f5d908a7926f",
+        "size_bytes": 1398
+      },
+      {
+        "path": "tests/test_hydropathy.py",
+        "sha256": "0d0d3c96ca6545a298a84f2c9968b3944c12b44bb40989db64cca25c3130e3c4",
+        "size_bytes": 2517
+      },
+      {
+        "path": "tests/test_matrix.py",
+        "sha256": "22947ab089dea56c1afedbd9a63d52934f80e5f7e75f4b18de9aa2cb6961f1ff",
+        "size_bytes": 1962
+      },
+      {
+        "path": "tests/test_release.py",
+        "sha256": "3354f1801a8879e04d6fdc130b535e560ad7a0c79bbc511818c35364d785b8fc",
+        "size_bytes": 4441
+      },
+      {
+        "path": "tests/test_topology.py",
+        "sha256": "206f2bed2a33b2a5c5418bd0239bcff4adbeb1753bf8a88e6d0a415c02eff340",
+        "size_bytes": 2183
+      },
+      {
+        "path": "tests/test_verifier.py",
+        "sha256": "17520dfd2a500b0e3a884f597594806d2d0bce197ee601fd82c100697f1c7957",
+        "size_bytes": 1238
+      }
+    ],
+    "git_commit": null,
+    "source_tree_sha256": "80f8277701640afe1e9438451306cfc9c049e596431f56142b3c7e3356927a35"
+  },
+  "reproduction_command": "python run_verify.py",
+  "table_count": 9,
+  "tables": [
+    "results/tables/Table_01.png",
+    "results/tables/Table_02.png",
+    "results/tables/Table_03.png",
+    "results/tables/Table_04.png",
+    "results/tables/Table_05.png",
+    "results/tables/Table_06.png",
+    "results/tables/Table_07.png",
+    "results/tables/Table_08.png",
+    "results/tables/Table_09.png"
+  ]
+}

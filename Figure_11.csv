@@ -1,0 +1,14 @@
+{
+  "A_score": -1,
+  "C_score": 0,
+  "G_score": 0,
+  "U_A_scale": 4.5,
+  "U_score": 1,
+  "pearson_r": 0.9431233078335484,
+  "r2": 0.889481573778894,
+  "scope_note": "This statistic describes the single deposited example sequence; it is not a general membrane-protein benchmark.",
+  "source_file": "data/reaction_center_L_subunit_example_rna.fasta",
+  "ua_on_kd_intercept": 0.24167375924238768,
+  "ua_on_kd_slope": 1.0423319079924043,
+  "window": 19
+}

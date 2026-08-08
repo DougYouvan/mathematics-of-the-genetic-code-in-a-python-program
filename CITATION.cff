@@ -1,0 +1,45 @@
+from __future__ import annotations
+
+import tempfile
+from pathlib import Path
+import unittest
+
+from genetic_code_math.data import load_code_table, load_property_table
+
+
+class DataValidationTests(unittest.TestCase):
+    def _tmp(self, text: str) -> Path:
+        td = tempfile.TemporaryDirectory()
+        self.addCleanup(td.cleanup)
+        p = Path(td.name) / 'x.csv'
+        p.write_text(text, encoding='utf-8')
+        return p
+
+    def test_code_table_requires_named_columns(self):
+        p = self._tmp('foo,bar\nAUG,M\n')
+        with self.assertRaises(ValueError):
+            load_code_table(p)
+
+    def test_code_table_rejects_invalid_codon(self):
+        p = self._tmp('codon,output\nATG,M\n')
+        with self.assertRaises(ValueError):
+            load_code_table(p)
+
+    def test_property_table_requires_named_columns(self):
+        p = self._tmp('name,score\nA,1.8\n')
+        with self.assertRaises(ValueError):
+            load_property_table(p)
+
+    def test_property_table_rejects_duplicate_key(self):
+        p = self._tmp('output,value\nA,1.8\nA,2.0\n')
+        with self.assertRaises(ValueError):
+            load_property_table(p)
+
+    def test_property_table_rejects_non_numeric_value(self):
+        p = self._tmp('output,value\nA,not-a-number\n')
+        with self.assertRaises(ValueError):
+            load_property_table(p)
+
+
+if __name__ == '__main__':
+    unittest.main()

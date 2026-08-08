@@ -1,0 +1,994 @@
+{
+  "edges": [
+    {
+      "a": "AAA",
+      "b": "AAC",
+      "synonymous": false
+    },
+    {
+      "a": "AAA",
+      "b": "AAG",
+      "synonymous": true
+    },
+    {
+      "a": "AAA",
+      "b": "ACA",
+      "synonymous": false
+    },
+    {
+      "a": "AAA",
+      "b": "AGA",
+      "synonymous": false
+    },
+    {
+      "a": "AAA",
+      "b": "CAA",
+      "synonymous": false
+    },
+    {
+      "a": "AAA",
+      "b": "GAA",
+      "synonymous": false
+    },
+    {
+      "a": "AAC",
+      "b": "AAU",
+      "synonymous": true
+    },
+    {
+      "a": "AAC",
+      "b": "ACC",
+      "synonymous": false
+    },
+    {
+      "a": "AAC",
+      "b": "AGC",
+      "synonymous": false
+    },
+    {
+      "a": "AAC",
+      "b": "CAC",
+      "synonymous": false
+    },
+    {
+      "a": "AAC",
+      "b": "GAC",
+      "synonymous": false
+    },
+    {
+      "a": "AAG",
+      "b": "ACG",
+      "synonymous": false
+    },
+    {
+      "a": "AAG",
+      "b": "AGG",
+      "synonymous": false
+    },
+    {
+      "a": "AAG",
+      "b": "CAG",
+      "synonymous": false
+    },
+    {
+      "a": "AAG",
+      "b": "GAG",
+      "synonymous": false
+    },
+    {
+      "a": "AAU",
+      "b": "ACU",
+      "synonymous": false
+    },
+    {
+      "a": "AAU",
+      "b": "AGU",
+      "synonymous": false
+    },
+    {
+      "a": "AAU",
+      "b": "CAU",
+      "synonymous": false
+    },
+    {
+      "a": "AAU",
+      "b": "GAU",
+      "synonymous": false
+    },
+    {
+      "a": "ACA",
+      "b": "ACC",
+      "synonymous": true
+    },
+    {
+      "a": "ACA",
+      "b": "ACG",
+      "synonymous": true
+    },
+    {
+      "a": "ACA",
+      "b": "AUA",
+      "synonymous": false
+    },
+    {
+      "a": "ACA",
+      "b": "CCA",
+      "synonymous": false
+    },
+    {
+      "a": "ACA",
+      "b": "GCA",
+      "synonymous": false
+    },
+    {
+      "a": "ACC",
+      "b": "ACU",
+      "synonymous": true
+    },
+    {
+      "a": "ACC",
+      "b": "AUC",
+      "synonymous": false
+    },
+    {
+      "a": "ACC",
+      "b": "CCC",
+      "synonymous": false
+    },
+    {
+      "a": "ACC",
+      "b": "GCC",
+      "synonymous": false
+    },
+    {
+      "a": "ACG",
+      "b": "AUG",
+      "synonymous": false
+    },
+    {
+      "a": "ACG",
+      "b": "CCG",
+      "synonymous": false
+    },
+    {
+      "a": "ACG",
+      "b": "GCG",
+      "synonymous": false
+    },
+    {
+      "a": "ACU",
+      "b": "AUU",
+      "synonymous": false
+    },
+    {
+      "a": "ACU",
+      "b": "CCU",
+      "synonymous": false
+    },
+    {
+      "a": "ACU",
+      "b": "GCU",
+      "synonymous": false
+    },
+    {
+      "a": "AGA",
+      "b": "AGC",
+      "synonymous": false
+    },
+    {
+      "a": "AGA",
+      "b": "AGG",
+      "synonymous": true
+    },
+    {
+      "a": "AGA",
+      "b": "CGA",
+      "synonymous": true
+    },
+    {
+      "a": "AGA",
+      "b": "GGA",
+      "synonymous": false
+    },
+    {
+      "a": "AGC",
+      "b": "AGU",
+      "synonymous": true
+    },
+    {
+      "a": "AGC",
+      "b": "CGC",
+      "synonymous": false
+    },
+    {
+      "a": "AGC",
+      "b": "GGC",
+      "synonymous": false
+    },
+    {
+      "a": "AGG",
+      "b": "CGG",
+      "synonymous": true
+    },
+    {
+      "a": "AGG",
+      "b": "GGG",
+      "synonymous": false
+    },
+    {
+      "a": "AGU",
+      "b": "CGU",
+      "synonymous": false
+    },
+    {
+      "a": "AGU",
+      "b": "GGU",
+      "synonymous": false
+    },
+    {
+      "a": "AUA",
+      "b": "AUC",
+      "synonymous": true
+    },
+    {
+      "a": "AUA",
+      "b": "AUG",
+      "synonymous": false
+    },
+    {
+      "a": "AUA",
+      "b": "CUA",
+      "synonymous": false
+    },
+    {
+      "a": "AUA",
+      "b": "GUA",
+      "synonymous": false
+    },
+    {
+      "a": "AUC",
+      "b": "AUU",
+      "synonymous": true
+    },
+    {
+      "a": "AUC",
+      "b": "CUC",
+      "synonymous": false
+    },
+    {
+      "a": "AUC",
+      "b": "GUC",
+      "synonymous": false
+    },
+    {
+      "a": "AUG",
+      "b": "CUG",
+      "synonymous": false
+    },
+    {
+      "a": "AUG",
+      "b": "GUG",
+      "synonymous": false
+    },
+    {
+      "a": "AUU",
+      "b": "CUU",
+      "synonymous": false
+    },
+    {
+      "a": "AUU",
+      "b": "GUU",
+      "synonymous": false
+    },
+    {
+      "a": "CAA",
+      "b": "CAC",
+      "synonymous": false
+    },
+    {
+      "a": "CAA",
+      "b": "CAG",
+      "synonymous": true
+    },
+    {
+      "a": "CAA",
+      "b": "CCA",
+      "synonymous": false
+    },
+    {
+      "a": "CAA",
+      "b": "CGA",
+      "synonymous": false
+    },
+    {
+      "a": "CAA",
+      "b": "UAA",
+      "synonymous": false
+    },
+    {
+      "a": "CAC",
+      "b": "CAU",
+      "synonymous": true
+    },
+    {
+      "a": "CAC",
+      "b": "CCC",
+      "synonymous": false
+    },
+    {
+      "a": "CAC",
+      "b": "CGC",
+      "synonymous": false
+    },
+    {
+      "a": "CAC",
+      "b": "UAC",
+      "synonymous": false
+    },
+    {
+      "a": "CAG",
+      "b": "CCG",
+      "synonymous": false
+    },
+    {
+      "a": "CAG",
+      "b": "CGG",
+      "synonymous": false
+    },
+    {
+      "a": "CAG",
+      "b": "UAG",
+      "synonymous": false
+    },
+    {
+      "a": "CAU",
+      "b": "CCU",
+      "synonymous": false
+    },
+    {
+      "a": "CAU",
+      "b": "CGU",
+      "synonymous": false
+    },
+    {
+      "a": "CAU",
+      "b": "UAU",
+      "synonymous": false
+    },
+    {
+      "a": "CCA",
+      "b": "CCC",
+      "synonymous": true
+    },
+    {
+      "a": "CCA",
+      "b": "CCG",
+      "synonymous": true
+    },
+    {
+      "a": "CCA",
+      "b": "CUA",
+      "synonymous": false
+    },
+    {
+      "a": "CCA",
+      "b": "UCA",
+      "synonymous": false
+    },
+    {
+      "a": "CCC",
+      "b": "CCU",
+      "synonymous": true
+    },
+    {
+      "a": "CCC",
+      "b": "CUC",
+      "synonymous": false
+    },
+    {
+      "a": "CCC",
+      "b": "UCC",
+      "synonymous": false
+    },
+    {
+      "a": "CCG",
+      "b": "CUG",
+      "synonymous": false
+    },
+    {
+      "a": "CCG",
+      "b": "UCG",
+      "synonymous": false
+    },
+    {
+      "a": "CCU",
+      "b": "CUU",
+      "synonymous": false
+    },
+    {
+      "a": "CCU",
+      "b": "UCU",
+      "synonymous": false
+    },
+    {
+      "a": "CGA",
+      "b": "CGC",
+      "synonymous": true
+    },
+    {
+      "a": "CGA",
+      "b": "CGG",
+      "synonymous": true
+    },
+    {
+      "a": "CGA",
+      "b": "UGA",
+      "synonymous": false
+    },
+    {
+      "a": "CGC",
+      "b": "CGU",
+      "synonymous": true
+    },
+    {
+      "a": "CGC",
+      "b": "UGC",
+      "synonymous": false
+    },
+    {
+      "a": "CGG",
+      "b": "UGG",
+      "synonymous": false
+    },
+    {
+      "a": "CGU",
+      "b": "UGU",
+      "synonymous": false
+    },
+    {
+      "a": "CUA",
+      "b": "CUC",
+      "synonymous": true
+    },
+    {
+      "a": "CUA",
+      "b": "CUG",
+      "synonymous": true
+    },
+    {
+      "a": "CUA",
+      "b": "UUA",
+      "synonymous": true
+    },
+    {
+      "a": "CUC",
+      "b": "CUU",
+      "synonymous": true
+    },
+    {
+      "a": "CUC",
+      "b": "UUC",
+      "synonymous": false
+    },
+    {
+      "a": "CUG",
+      "b": "UUG",
+      "synonymous": true
+    },
+    {
+      "a": "CUU",
+      "b": "UUU",
+      "synonymous": false
+    },
+    {
+      "a": "GAA",
+      "b": "GAC",
+      "synonymous": false
+    },
+    {
+      "a": "GAA",
+      "b": "GAG",
+      "synonymous": true
+    },
+    {
+      "a": "GAA",
+      "b": "GCA",
+      "synonymous": false
+    },
+    {
+      "a": "GAA",
+      "b": "GGA",
+      "synonymous": false
+    },
+    {
+      "a": "GAC",
+      "b": "GAU",
+      "synonymous": true
+    },
+    {
+      "a": "GAC",
+      "b": "GCC",
+      "synonymous": false
+    },
+    {
+      "a": "GAC",
+      "b": "GGC",
+      "synonymous": false
+    },
+    {
+      "a": "GAG",
+      "b": "GCG",
+      "synonymous": false
+    },
+    {
+      "a": "GAG",
+      "b": "GGG",
+      "synonymous": false
+    },
+    {
+      "a": "GAU",
+      "b": "GCU",
+      "synonymous": false
+    },
+    {
+      "a": "GAU",
+      "b": "GGU",
+      "synonymous": false
+    },
+    {
+      "a": "GCA",
+      "b": "GCC",
+      "synonymous": true
+    },
+    {
+      "a": "GCA",
+      "b": "GCG",
+      "synonymous": true
+    },
+    {
+      "a": "GCA",
+      "b": "GUA",
+      "synonymous": false
+    },
+    {
+      "a": "GCC",
+      "b": "GCU",
+      "synonymous": true
+    },
+    {
+      "a": "GCC",
+      "b": "GUC",
+      "synonymous": false
+    },
+    {
+      "a": "GCG",
+      "b": "GUG",
+      "synonymous": false
+    },
+    {
+      "a": "GCU",
+      "b": "GUU",
+      "synonymous": false
+    },
+    {
+      "a": "GGA",
+      "b": "GGC",
+      "synonymous": true
+    },
+    {
+      "a": "GGA",
+      "b": "GGG",
+      "synonymous": true
+    },
+    {
+      "a": "GGC",
+      "b": "GGU",
+      "synonymous": true
+    },
+    {
+      "a": "GUA",
+      "b": "GUC",
+      "synonymous": true
+    },
+    {
+      "a": "GUA",
+      "b": "GUG",
+      "synonymous": true
+    },
+    {
+      "a": "GUC",
+      "b": "GUU",
+      "synonymous": true
+    },
+    {
+      "a": "UAA",
+      "b": "UAC",
+      "synonymous": false
+    },
+    {
+      "a": "UAA",
+      "b": "UAG",
+      "synonymous": true
+    },
+    {
+      "a": "UAA",
+      "b": "UCA",
+      "synonymous": false
+    },
+    {
+      "a": "UAA",
+      "b": "UGA",
+      "synonymous": true
+    },
+    {
+      "a": "UAC",
+      "b": "UAU",
+      "synonymous": true
+    },
+    {
+      "a": "UAC",
+      "b": "UCC",
+      "synonymous": false
+    },
+    {
+      "a": "UAC",
+      "b": "UGC",
+      "synonymous": false
+    },
+    {
+      "a": "UAG",
+      "b": "UCG",
+      "synonymous": false
+    },
+    {
+      "a": "UAG",
+      "b": "UGG",
+      "synonymous": false
+    },
+    {
+      "a": "UAU",
+      "b": "UCU",
+      "synonymous": false
+    },
+    {
+      "a": "UAU",
+      "b": "UGU",
+      "synonymous": false
+    },
+    {
+      "a": "UCA",
+      "b": "UCC",
+      "synonymous": true
+    },
+    {
+      "a": "UCA",
+      "b": "UCG",
+      "synonymous": true
+    },
+    {
+      "a": "UCA",
+      "b": "UUA",
+      "synonymous": false
+    },
+    {
+      "a": "UCC",
+      "b": "UCU",
+      "synonymous": true
+    },
+    {
+      "a": "UCC",
+      "b": "UUC",
+      "synonymous": false
+    },
+    {
+      "a": "UCG",
+      "b": "UUG",
+      "synonymous": false
+    },
+    {
+      "a": "UCU",
+      "b": "UUU",
+      "synonymous": false
+    },
+    {
+      "a": "UGA",
+      "b": "UGC",
+      "synonymous": false
+    },
+    {
+      "a": "UGA",
+      "b": "UGG",
+      "synonymous": false
+    },
+    {
+      "a": "UGC",
+      "b": "UGU",
+      "synonymous": true
+    },
+    {
+      "a": "UUA",
+      "b": "UUC",
+      "synonymous": false
+    },
+    {
+      "a": "UUA",
+      "b": "UUG",
+      "synonymous": true
+    },
+    {
+      "a": "UUC",
+      "b": "UUU",
+      "synonymous": true
+    }
+  ],
+  "summary": {
+    "axis_order": [
+      "G",
+      "A",
+      "C",
+      "U"
+    ],
+    "edges": 144,
+    "nonsynonymous": 100,
+    "synonymous": 44,
+    "vertices": 64
+  },
+  "vertices": [
+    {
+      "codon": "GGG",
+      "output": "G"
+    },
+    {
+      "codon": "GGA",
+      "output": "G"
+    },
+    {
+      "codon": "GGC",
+      "output": "G"
+    },
+    {
+      "codon": "GGU",
+      "output": "G"
+    },
+    {
+      "codon": "GAG",
+      "output": "E"
+    },
+    {
+      "codon": "GAA",
+      "output": "E"
+    },
+    {
+      "codon": "GAC",
+      "output": "D"
+    },
+    {
+      "codon": "GAU",
+      "output": "D"
+    },
+    {
+      "codon": "GCG",
+      "output": "A"
+    },
+    {
+      "codon": "GCA",
+      "output": "A"
+    },
+    {
+      "codon": "GCC",
+      "output": "A"
+    },
+    {
+      "codon": "GCU",
+      "output": "A"
+    },
+    {
+      "codon": "GUG",
+      "output": "V"
+    },
+    {
+      "codon": "GUA",
+      "output": "V"
+    },
+    {
+      "codon": "GUC",
+      "output": "V"
+    },
+    {
+      "codon": "GUU",
+      "output": "V"
+    },
+    {
+      "codon": "AGG",
+      "output": "R"
+    },
+    {
+      "codon": "AGA",
+      "output": "R"
+    },
+    {
+      "codon": "AGC",
+      "output": "S"
+    },
+    {
+      "codon": "AGU",
+      "output": "S"
+    },
+    {
+      "codon": "AAG",
+      "output": "K"
+    },
+    {
+      "codon": "AAA",
+      "output": "K"
+    },
+    {
+      "codon": "AAC",
+      "output": "N"
+    },
+    {
+      "codon": "AAU",
+      "output": "N"
+    },
+    {
+      "codon": "ACG",
+      "output": "T"
+    },
+    {
+      "codon": "ACA",
+      "output": "T"
+    },
+    {
+      "codon": "ACC",
+      "output": "T"
+    },
+    {
+      "codon": "ACU",
+      "output": "T"
+    },
+    {
+      "codon": "AUG",
+      "output": "M"
+    },
+    {
+      "codon": "AUA",
+      "output": "I"
+    },
+    {
+      "codon": "AUC",
+      "output": "I"
+    },
+    {
+      "codon": "AUU",
+      "output": "I"
+    },
+    {
+      "codon": "CGG",
+      "output": "R"
+    },
+    {
+      "codon": "CGA",
+      "output": "R"
+    },
+    {
+      "codon": "CGC",
+      "output": "R"
+    },
+    {
+      "codon": "CGU",
+      "output": "R"
+    },
+    {
+      "codon": "CAG",
+      "output": "Q"
+    },
+    {
+      "codon": "CAA",
+      "output": "Q"
+    },
+    {
+      "codon": "CAC",
+      "output": "H"
+    },
+    {
+      "codon": "CAU",
+      "output": "H"
+    },
+    {
+      "codon": "CCG",
+      "output": "P"
+    },
+    {
+      "codon": "CCA",
+      "output": "P"
+    },
+    {
+      "codon": "CCC",
+      "output": "P"
+    },
+    {
+      "codon": "CCU",
+      "output": "P"
+    },
+    {
+      "codon": "CUG",
+      "output": "L"
+    },
+    {
+      "codon": "CUA",
+      "output": "L"
+    },
+    {
+      "codon": "CUC",
+      "output": "L"
+    },
+    {
+      "codon": "CUU",
+      "output": "L"
+    },
+    {
+      "codon": "UGG",
+      "output": "W"
+    },
+    {
+      "codon": "UGA",
+      "output": "X"
+    },
+    {
+      "codon": "UGC",
+      "output": "C"
+    },
+    {
+      "codon": "UGU",
+      "output": "C"
+    },
+    {
+      "codon": "UAG",
+      "output": "X"
+    },
+    {
+      "codon": "UAA",
+      "output": "X"
+    },
+    {
+      "codon": "UAC",
+      "output": "Y"
+    },
+    {
+      "codon": "UAU",
+      "output": "Y"
+    },
+    {
+      "codon": "UCG",
+      "output": "S"
+    },
+    {
+      "codon": "UCA",
+      "output": "S"
+    },
+    {
+      "codon": "UCC",
+      "output": "S"
+    },
+    {
+      "codon": "UCU",
+      "output": "S"
+    },
+    {
+      "codon": "UUG",
+      "output": "L"
+    },
+    {
+      "codon": "UUA",
+      "output": "L"
+    },
+    {
+      "codon": "UUC",
+      "output": "F"
+    },
+    {
+      "codon": "UUU",
+      "output": "F"
+    }
+  ]
+}

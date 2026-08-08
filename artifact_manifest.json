@@ -1,0 +1,204 @@
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import platform
+import shutil
+import tempfile
+import subprocess
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+import matplotlib
+import numpy as np
+import sympy as sp
+
+from . import __version__
+from .artifacts import render_all
+from .verify import run
+
+
+def _sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open('rb') as f:
+        for block in iter(lambda: f.read(1024 * 1024), b''):
+            h.update(block)
+    return h.hexdigest()
+
+
+def _aggregate_hash(items: list[dict[str, Any]]) -> str:
+    h = hashlib.sha256()
+    for item in sorted(items, key=lambda x: x['path']):
+        h.update(item['path'].encode('utf-8'))
+        h.update(b'\0')
+        h.update(item['sha256'].encode('ascii'))
+        h.update(b'\n')
+    return h.hexdigest()
+
+
+def _source_manifest(program_root: Path) -> dict[str, Any]:
+    candidates: set[Path] = set()
+    for pattern in [
+        'genetic_code_math/*.py', 'tests/*.py', '.github/workflows/*.yml',
+        'run_verify.py', 'pyproject.toml', 'requirements.txt', 'requirements-lock.txt',
+        'README.md', 'BOOK_TARGET.md', 'CHANGELOG.md', 'LICENSE*', 'docs/*.md', 'data/SOURCES.md',
+    ]:
+        candidates.update(p for p in program_root.glob(pattern) if p.is_file())
+    files = [{
+        'path': str(path.relative_to(program_root)),
+        'size_bytes': path.stat().st_size,
+        'sha256': _sha256(path),
+    } for path in sorted(candidates)]
+    git_commit = None
+    try:
+        git_commit = subprocess.check_output(
+            ['git', '-C', str(program_root), 'rev-parse', 'HEAD'],
+            stderr=subprocess.DEVNULL, text=True, timeout=3
+        ).strip() or None
+    except Exception:
+        pass
+    return {
+        'source_tree_sha256': _aggregate_hash(files),
+        'git_commit': git_commit,
+        'files': files,
+    }
+
+
+def _write_json(path: Path, obj: Any) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(obj, indent=2, sort_keys=True), encoding='utf-8')
+
+
+def environment_report() -> dict[str, str]:
+    return {
+        'package_version': __version__,
+        'python': platform.python_version(),
+        'python_implementation': platform.python_implementation(),
+        'platform': platform.platform(),
+        'numpy': np.__version__,
+        'sympy': sp.__version__,
+        'matplotlib': matplotlib.__version__,
+    }
+
+
+def _rich_manifest(stage_root: Path, base_manifest: dict[str, Any], build_time: str, program_root: Path) -> dict[str, Any]:
+    results = stage_root / 'results'
+    data = stage_root / 'data'
+    excluded = {'artifact_manifest.json', 'artifact_manifest.csv'}
+    files = []
+    for path in sorted(p for p in results.rglob('*') if p.is_file() and p.name not in excluded):
+        files.append({
+            'path': str(path.relative_to(stage_root)),
+            'size_bytes': path.stat().st_size,
+            'sha256': _sha256(path),
+        })
+    inputs = []
+    for path in sorted(p for p in data.rglob('*') if p.is_file()):
+        inputs.append({
+            'path': str(path.relative_to(stage_root)),
+            'size_bytes': path.stat().st_size,
+            'sha256': _sha256(path),
+        })
+    return {
+        **base_manifest,
+        'build_timestamp_utc': build_time,
+        'reproduction_command': 'python run_verify.py',
+        'canonical_distribution': 'GitHub/source-tree ZIP; the wheel is library-only and is not the archival reproducibility unit.',
+        'environment': environment_report(),
+        'program_source': _source_manifest(program_root),
+        'input_data': inputs,
+        'generated_files': files,
+        'deterministic_generated_files_sha256': _aggregate_hash(files),
+        'manifest_note': 'Manifest hashes exclude artifact_manifest.json/csv to avoid self-referential checksums. Build timestamp is intentionally non-deterministic; generated-file hashes are deterministic within the recorded environment.',
+    }
+
+
+def _write_manifest_csv(path: Path, manifest: dict[str, Any]) -> None:
+    rows = ['kind,path,size_bytes,sha256']
+    for item in manifest['program_source']['files']:
+        rows.append(f"source,{item['path']},{item['size_bytes']},{item['sha256']}")
+    for item in manifest['input_data']:
+        rows.append(f"input,{item['path']},{item['size_bytes']},{item['sha256']}")
+    for item in manifest['generated_files']:
+        rows.append(f"generated,{item['path']},{item['size_bytes']},{item['sha256']}")
+    path.write_text('\n'.join(rows) + '\n', encoding='utf-8')
+
+
+def _promote_results(root: Path, staged_results: Path) -> None:
+    target = root / 'results'
+    backup = root / '.results-backup'
+    if backup.exists():
+        shutil.rmtree(backup)
+    had_target = target.exists()
+    try:
+        if had_target:
+            os.replace(target, backup)
+        os.replace(staged_results, target)
+    except Exception:
+        if target.exists():
+            shutil.rmtree(target)
+        if backup.exists():
+            os.replace(backup, target)
+        raise
+    else:
+        if backup.exists():
+            shutil.rmtree(backup)
+
+
+def build_verified_release(root: Path) -> dict[str, Any]:
+    """Fail closed: verify first, render only into staging, promote only after all checks pass."""
+    root = root.resolve()
+    preflight = run(root, write_results=False)
+    if not preflight['summary']['all_pass']:
+        diagnostic = {
+            'status': 'verification_failed_no_artifacts_promoted',
+            'package_version': __version__,
+            'failed_checks': [c for c in preflight['checks'] if not c['pass']],
+            'summary': preflight['summary'],
+        }
+        _write_json(root / 'diagnostics' / 'last_failed_verification.json', diagnostic)
+        return {'ok': False, 'report': preflight, 'manifest': None, 'diagnostic': diagnostic}
+
+    stage = Path(tempfile.mkdtemp(prefix='.verified-build-', dir=root))
+    try:
+        shutil.copytree(root / 'data', stage / 'data')
+        staged_report = run(stage, write_results=True)
+        if not staged_report['summary']['all_pass']:
+            raise RuntimeError('Staged verification diverged from successful preflight')
+        base_manifest = render_all(stage, report=staged_report)
+        if base_manifest['figure_count'] != 14 or base_manifest['table_count'] != 9:
+            raise RuntimeError(f"Artifact count mismatch: {base_manifest['figure_count']} figures, {base_manifest['table_count']} tables")
+
+        results = stage / 'results'
+        env = environment_report()
+        _write_json(results / 'environment.json', env)
+        comparison = {
+            'complete_64_codon': staged_report['matrix']['svd_exact_comparison'],
+            'complete_64_hydropathy_beta_max_abs_difference': staged_report['hydropathy']['complete64_svd_vs_exact_beta_max_abs'],
+            'sense_61_hydropathy_beta_svd_vs_generic_exact_max_abs_difference': staged_report['hydropathy']['sense61_svd_vs_generic_exact_beta_max_abs'],
+            'interpretation': 'Numerical SVD discovers the same 64-codon pseudoinverse to floating-point precision; the closed-form rational expression explains it exactly. The 61-sense-codon comparison uses SVD versus a generic exact pseudoinverse because the complete-factorial closed form no longer applies.',
+        }
+        _write_json(results / 'svd_exact_comparison.json', comparison)
+
+        build_time = datetime.now(timezone.utc).isoformat()
+        program_root = Path(__file__).resolve().parents[1]
+        manifest = _rich_manifest(stage, base_manifest, build_time, program_root)
+        _write_json(results / 'artifact_manifest.json', manifest)
+        _write_manifest_csv(results / 'artifact_manifest.csv', manifest)
+
+        # Verify every checksum before promotion.
+        for item in manifest['generated_files']:
+            path = stage / item['path']
+            if _sha256(path) != item['sha256']:
+                raise RuntimeError(f"Checksum mismatch before promotion: {item['path']}")
+
+        _promote_results(root, results)
+        diagnostics = root / 'diagnostics' / 'last_failed_verification.json'
+        if diagnostics.exists():
+            diagnostics.unlink()
+        return {'ok': True, 'report': staged_report, 'manifest': manifest, 'diagnostic': None}
+    finally:
+        if stage.exists():
+            shutil.rmtree(stage, ignore_errors=True)

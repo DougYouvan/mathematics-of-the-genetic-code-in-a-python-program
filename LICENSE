@@ -1,0 +1,50 @@
+from __future__ import annotations
+
+from pathlib import Path
+import unittest
+import numpy as np
+import sympy as sp
+
+from genetic_code_math.data import canonical_codons, load_code_table, load_property_table
+from genetic_code_math.hydropathy import codon_property_vector, coefficient_vector, fitted_field, sense_codon_system, membrane_profile_comparison
+from genetic_code_math.matrix import build_incidence_matrix, exact_pseudoinverse, numerical_svd_pseudoinverse
+
+
+class HydropathyTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        root = Path(__file__).resolve().parents[1]
+        cls.codons = canonical_codons()
+        cls.code = load_code_table(root/'data'/'standard_rna_code.csv')
+        cls.kd = load_property_table(root/'data'/'kyte_doolittle.csv')
+
+    def test_complete64_svd_and_exact_coefficients_agree(self):
+        D = build_incidence_matrix(self.codons)
+        h = codon_property_vector(self.codons, self.code, self.kd)
+        exact_beta = coefficient_vector(exact_pseudoinverse(D), h)
+        svd_beta = numerical_svd_pseudoinverse(D) @ np.array([float(v) for v in h])
+        self.assertLess(np.max(np.abs(svd_beta - np.array([float(v) for v in exact_beta]))), 1e-12)
+
+    def test_residual_is_orthogonal_to_design_columns(self):
+        D = build_incidence_matrix(self.codons)
+        h = codon_property_vector(self.codons, self.code, self.kd)
+        beta = coefficient_vector(exact_pseudoinverse(D), h)
+        residual = h - fitted_field(D, beta)
+        self.assertEqual(D.T * residual, sp.zeros(12, 1))
+
+    def test_61_sense_svd_matches_generic_exact_pinv(self):
+        _, D61, h61 = sense_codon_system(self.codons, self.code, self.kd)
+        exact = D61.pinv() * h61
+        svd = numerical_svd_pseudoinverse(D61) @ np.array([float(v) for v in h61])
+        self.assertLess(np.max(np.abs(svd - np.array([float(v) for v in exact]))), 1e-11)
+
+    def test_membrane_profile_example_quantitation(self):
+        root = Path(__file__).resolve().parents[1]
+        lines = [ln.strip() for ln in (root/'data'/'reaction_center_L_subunit_example_rna.fasta').read_text(encoding='utf-8').splitlines() if ln.strip() and not ln.startswith('>')]
+        profile = membrane_profile_comparison(''.join(lines), self.code, self.kd, window=19, ua_scale=4.5)
+        self.assertAlmostEqual(float(profile['pearson_r']), 0.9431233078335484, places=12)
+        self.assertAlmostEqual(float(profile['r2']), 0.8894815737788940, places=12)
+
+
+if __name__ == '__main__':
+    unittest.main()

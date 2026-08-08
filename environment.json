@@ -1,0 +1,272 @@
+from __future__ import annotations
+
+from collections import Counter, defaultdict, deque
+from itertools import permutations, product
+
+from .data import ALPHABET
+
+Pair = tuple[str, str]
+Path = tuple[str, str, str, str]
+
+
+def norm_pair(a: str, b: str) -> Pair:
+    return tuple(sorted((a, b)))  # type: ignore[return-value]
+
+
+def all_pairs() -> list[Pair]:
+    return [norm_pair("A", "G"), norm_pair("A", "C"), norm_pair("A", "U"),
+            norm_pair("C", "G"), norm_pair("C", "U"), norm_pair("G", "U")]
+
+
+def position_pair_weights(code: dict[str, str]) -> dict[Pair, tuple[int, int, int]]:
+    result: dict[Pair, tuple[int, int, int]] = {}
+    for pair in all_pairs():
+        counts = []
+        for p in range(3):
+            count = 0
+            other_positions = [i for i in range(3) if i != p]
+            for other_values in product(ALPHABET, repeat=2):
+                a = [None, None, None]
+                b = [None, None, None]
+                a[p], b[p] = pair
+                for pos, val in zip(other_positions, other_values):
+                    a[pos] = val
+                    b[pos] = val
+                ca = "".join(a)  # type: ignore[arg-type]
+                cb = "".join(b)  # type: ignore[arg-type]
+                if code[ca] == code[cb]:
+                    count += 1
+            counts.append(count)
+        result[pair] = tuple(counts)  # type: ignore[assignment]
+    return result
+
+
+def total_pair_weights(pos_weights: dict[Pair, tuple[int, int, int]]) -> dict[Pair, int]:
+    return {pair: sum(v) for pair, v in pos_weights.items()}
+
+
+def path_pairs(path: Path) -> tuple[Pair, Pair, Pair]:
+    return tuple(norm_pair(path[i], path[i+1]) for i in range(3))  # type: ignore[return-value]
+
+
+def canonical_undirected_path(path: Path) -> Path:
+    rev = tuple(reversed(path))
+    return min(path, rev)  # type: ignore[return-value]
+
+
+def build_cube_edges(codons: list[str], axis_paths: tuple[Path, Path, Path]) -> set[tuple[str, str]]:
+    indexes = [{n: i for i, n in enumerate(path)} for path in axis_paths]
+    coord_to_codon = {
+        (indexes[0][c[0]], indexes[1][c[1]], indexes[2][c[2]]): c
+        for c in codons
+    }
+    edges: set[tuple[str, str]] = set()
+    for coord, codon in coord_to_codon.items():
+        for axis in range(3):
+            if coord[axis] < 3:
+                next_coord = list(coord)
+                next_coord[axis] += 1
+                other = coord_to_codon[tuple(next_coord)]
+                edges.add(tuple(sorted((codon, other))))
+    return edges
+
+
+def edge_position(a: str, b: str) -> int:
+    diffs = [i for i, (x, y) in enumerate(zip(a, b)) if x != y]
+    if len(diffs) != 1:
+        raise ValueError(f"Expected Hamming-distance-one edge: {a}, {b}")
+    return diffs[0]
+
+
+def score_edges(edges: set[tuple[str, str]], code: dict[str, str]) -> dict[str, object]:
+    synonymous = []
+    nonsynonymous = []
+    by_position = Counter()
+    for a, b in edges:
+        if code[a] == code[b]:
+            synonymous.append((a, b))
+            by_position[edge_position(a, b)] += 1
+        else:
+            nonsynonymous.append((a, b))
+    return {
+        "synonymous": synonymous,
+        "nonsynonymous": nonsynonymous,
+        "by_position": (by_position[0], by_position[1], by_position[2]),
+        "total_synonymous": len(synonymous),
+        "total_nonsynonymous": len(nonsynonymous),
+    }
+
+
+def path_score_components(path: Path, pos_weights: dict[Pair, tuple[int, int, int]]) -> tuple[int, int, int]:
+    pairs = path_pairs(path)
+    return tuple(sum(pos_weights[pair][p] for pair in pairs) for p in range(3))  # type: ignore[return-value]
+
+
+def isotropic_rows(codons: list[str], code: dict[str, str], pos_weights: dict[Pair, tuple[int, int, int]]) -> list[dict[str, object]]:
+    rows = []
+    for p in permutations(ALPHABET):
+        path: Path = tuple(p)  # type: ignore[assignment]
+        comps = path_score_components(path, pos_weights)
+        edges = build_cube_edges(codons, (path, path, path))
+        direct = score_edges(edges, code)
+        rows.append({
+            "path": path,
+            "reverse": tuple(reversed(path)),
+            "undirected": canonical_undirected_path(path),
+            "pairs": path_pairs(path),
+            "L1": comps[0], "L2": comps[1], "L3": comps[2],
+            "score": sum(comps),
+            "direct_score": direct["total_synonymous"],
+        })
+    return rows
+
+
+def positional_spectra(pos_weights: dict[Pair, tuple[int, int, int]]) -> tuple[Counter, Counter, Counter]:
+    counters = [Counter(), Counter(), Counter()]
+    for p in permutations(ALPHABET):
+        path: Path = tuple(p)  # type: ignore[assignment]
+        comps = path_score_components(path, pos_weights)
+        for axis in range(3):
+            counters[axis][comps[axis]] += 1
+    return tuple(counters)  # type: ignore[return-value]
+
+
+def convolve_counters(a: Counter, b: Counter) -> Counter:
+    out = Counter()
+    for ka, va in a.items():
+        for kb, vb in b.items():
+            out[ka + kb] += va * vb
+    return out
+
+
+def anisotropic_distribution_from_spectra(spectra: tuple[Counter, Counter, Counter]) -> Counter:
+    return convolve_counters(convolve_counters(spectra[0], spectra[1]), spectra[2])
+
+
+def anisotropic_distribution_direct(pos_weights: dict[Pair, tuple[int, int, int]]) -> Counter:
+    paths = [tuple(p) for p in permutations(ALPHABET)]
+    scores = [[path_score_components(path, pos_weights)[axis] for path in paths] for axis in range(3)]
+    out = Counter()
+    for a in scores[0]:
+        for b in scores[1]:
+            for c in scores[2]:
+                out[a+b+c] += 1
+    return out
+
+
+def maximum_families(pos_weights: dict[Pair, tuple[int, int, int]]) -> dict[int, dict[str, object]]:
+    paths: list[Path] = [tuple(p) for p in permutations(ALPHABET)]  # type: ignore[list-item]
+    result = {}
+    for axis in range(3):
+        scored = [(path, path_score_components(path, pos_weights)[axis]) for path in paths]
+        maximum = max(v for _, v in scored)
+        oriented = [path for path, v in scored if v == maximum]
+        undirected = sorted({canonical_undirected_path(path) for path in oriented})
+        result[axis + 1] = {"maximum": maximum, "oriented": oriented, "undirected": undirected}
+    return result
+
+
+def loop_multiplicities(codons: list[str], code: dict[str, str], path: Path) -> dict[str, int]:
+    edges = build_cube_edges(codons, (path, path, path))
+    loops = Counter()
+    for a, b in edges:
+        if code[a] == code[b]:
+            loops[code[a]] += 1
+    for output in set(code.values()):
+        loops.setdefault(output, 0)
+    return dict(loops)
+
+
+def fiber_components(codons: list[str], code: dict[str, str], path: Path) -> dict[str, list[list[str]]]:
+    edges = build_cube_edges(codons, (path, path, path))
+    fiber_members: dict[str, list[str]] = defaultdict(list)
+    for c in codons:
+        fiber_members[code[c]].append(c)
+    adjacency: dict[str, set[str]] = {c: set() for c in codons}
+    for a, b in edges:
+        if code[a] == code[b]:
+            adjacency[a].add(b)
+            adjacency[b].add(a)
+    result: dict[str, list[list[str]]] = {}
+    for output, members in fiber_members.items():
+        unseen = set(members)
+        comps = []
+        while unseen:
+            start = next(iter(unseen))
+            q = deque([start])
+            unseen.remove(start)
+            comp = []
+            while q:
+                x = q.popleft()
+                comp.append(x)
+                for y in adjacency[x]:
+                    if y in unseen:
+                        unseen.remove(y)
+                        q.append(y)
+            comps.append(sorted(comp))
+        result[output] = sorted(comps, key=lambda c: (len(c), c))
+    return result
+
+
+def degeneracies(codons: list[str], code: dict[str, str]) -> dict[str, int]:
+    counts = Counter(code[c] for c in codons)
+    return dict(counts)
+
+
+def compactness_indices(deg: dict[str, int], loops: dict[str, int]) -> dict[str, float | None]:
+    result: dict[str, float | None] = {}
+    for output, d in deg.items():
+        if d < 2:
+            result[output] = None
+        else:
+            result[output] = 2.0 * loops[output] / (d * (d - 1))
+    return result
+
+
+def anisotropic_distribution_by_cube_enumeration(codons: list[str], code: dict[str, str]) -> Counter:
+    """Independent exhaustive route: build and score every one of the 24^3 cubes."""
+    paths = [tuple(p) for p in permutations(ALPHABET)]
+    out = Counter()
+    for p1 in paths:
+        for p2 in paths:
+            for p3 in paths:
+                edges = build_cube_edges(codons, (p1, p2, p3))
+                out[score_edges(edges, code)["total_synonymous"]] += 1
+    return out
+
+
+def loop_multiplicities_by_fiber_pairs(codons: list[str], code: dict[str, str], path: Path) -> dict[str, int]:
+    """Independent loop count without using build_cube_edges()."""
+    index = {n: i for i, n in enumerate(path)}
+    members: dict[str, list[str]] = defaultdict(list)
+    for codon in codons:
+        members[code[codon]].append(codon)
+    result: dict[str, int] = {}
+    for output, fiber in members.items():
+        count = 0
+        for i, a in enumerate(fiber):
+            for b in fiber[i + 1:]:
+                diffs = [p for p, (x, y) in enumerate(zip(a, b)) if x != y]
+                if len(diffs) != 1:
+                    continue
+                p = diffs[0]
+                if abs(index[a[p]] - index[b[p]]) == 1:
+                    count += 1
+        result[output] = count
+    return result
+
+
+def direct_synonymous_hamming_one_pairs(codons: list[str], code: dict[str, str]) -> set[tuple[str, str]]:
+    """Enumerate all synonymous Hamming-distance-one pairs directly from codon pairs."""
+    pairs: set[tuple[str, str]] = set()
+    for i, a in enumerate(codons):
+        for b in codons[i + 1:]:
+            if code[a] == code[b] and sum(x != y for x, y in zip(a, b)) == 1:
+                pairs.add((a, b))
+    return pairs
+
+
+def undirected_axis_order_triples() -> int:
+    """Count independent axis paths modulo reversal on each axis: 12^3 = 1728."""
+    canonical = {canonical_undirected_path(tuple(p)) for p in permutations(ALPHABET)}
+    return len(canonical) ** 3

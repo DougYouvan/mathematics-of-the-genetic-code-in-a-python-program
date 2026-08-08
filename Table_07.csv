@@ -1,0 +1,12 @@
+invariant,value
+Matrix shape,64 × 12
+Row weight,3
+Column weight,16
+Rank,10
+Right nullity,2
+Gram eigenvalue 48,multiplicity 1
+Gram eigenvalue 16,multiplicity 9
+Gram eigenvalue 0,multiplicity 2
+Singular value 4√3,multiplicity 1
+Singular value 4,multiplicity 9
+Singular value 0,multiplicity 2

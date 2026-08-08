@@ -1,0 +1,183 @@
+from __future__ import annotations
+
+from collections import defaultdict
+from fractions import Fraction
+import math
+
+import sympy as sp
+import numpy as np
+
+from .data import ALPHABET, AMINO_ACIDS, COORDINATES
+
+
+def fraction_to_rational(x: Fraction) -> sp.Rational:
+    return sp.Rational(x.numerator, x.denominator)
+
+
+def codon_property_vector(codons: list[str], code: dict[str, str], values: dict[str, Fraction]) -> sp.Matrix:
+    return sp.Matrix([fraction_to_rational(values[code[c]]) for c in codons])
+
+
+def coefficient_vector(Dplus: sp.Matrix, h: sp.Matrix) -> sp.Matrix:
+    return Dplus * h
+
+
+def coefficient_dict(beta: sp.Matrix) -> dict[str, sp.Rational]:
+    return {f"{p+1}{n}": sp.Rational(beta[i]) for i, (p, n) in enumerate(COORDINATES)}
+
+
+def block_ranges(beta: sp.Matrix) -> tuple[sp.Rational, sp.Rational, sp.Rational]:
+    ranges = []
+    for p in range(3):
+        vals = [sp.Rational(beta[4*p + i]) for i in range(4)]
+        ranges.append(max(vals) - min(vals))
+    return tuple(ranges)  # type: ignore[return-value]
+
+
+def block_sums(beta: sp.Matrix) -> tuple[sp.Rational, sp.Rational, sp.Rational]:
+    return tuple(sp.simplify(sum(beta[4*p + i] for i in range(4))) for p in range(3))  # type: ignore[return-value]
+
+
+def fitted_field(D: sp.Matrix, beta: sp.Matrix) -> sp.Matrix:
+    return D * beta
+
+
+def centered_projection_fraction(D: sp.Matrix, Dplus: sp.Matrix, h: sp.Matrix) -> sp.Rational:
+    mu = sp.simplify(sum(h) / h.rows)
+    hc = h - sp.ones(h.rows, 1) * mu
+    ph = D * Dplus * hc
+    return sp.simplify(ph.dot(ph) / hc.dot(hc))
+
+
+def fibers(codons: list[str], code: dict[str, str]) -> dict[str, list[int]]:
+    out: dict[str, list[int]] = defaultdict(list)
+    for i, codon in enumerate(codons):
+        out[code[codon]].append(i)
+    return dict(out)
+
+
+def amino_acid_reconstruction(codons: list[str], code: dict[str, str], hhat: sp.Matrix) -> dict[str, sp.Rational]:
+    fs = fibers(codons, code)
+    out: dict[str, sp.Rational] = {}
+    for aa in AMINO_ACIDS:
+        idx = fs[aa]
+        out[aa] = sp.simplify(sum(hhat[i] for i in idx) / len(idx))
+    return out
+
+
+def linear_regression(x: dict[str, Fraction], y: dict[str, sp.Rational]) -> dict[str, object]:
+    keys = list(AMINO_ACIDS)
+    xs = [fraction_to_rational(x[k]) for k in keys]
+    ys = [sp.Rational(y[k]) for k in keys]
+    n = len(keys)
+    xm = sp.simplify(sum(xs) / n)
+    ym = sp.simplify(sum(ys) / n)
+    sxx = sp.simplify(sum((v - xm) ** 2 for v in xs))
+    syy = sp.simplify(sum((v - ym) ** 2 for v in ys))
+    sxy = sp.simplify(sum((a - xm) * (b - ym) for a, b in zip(xs, ys)))
+    slope = sp.simplify(sxy / sxx)
+    intercept = sp.simplify(ym - slope * xm)
+    r2 = sp.simplify((sxy ** 2) / (sxx * syy))
+    r = sp.sqrt(r2)
+    return {"slope": slope, "intercept": intercept, "r": r, "r2": r2}
+
+
+def amino_acid_residuals(values: dict[str, Fraction], reconstruction: dict[str, sp.Rational]) -> dict[str, sp.Rational]:
+    return {
+        aa: sp.simplify(fraction_to_rational(values[aa]) - reconstruction[aa])
+        for aa in AMINO_ACIDS
+    }
+
+
+def within_fiber_ranges(codons: list[str], code: dict[str, str], hhat: sp.Matrix) -> dict[str, tuple[sp.Rational, sp.Rational]]:
+    fs = fibers(codons, code)
+    out = {}
+    for output, idx in fs.items():
+        vals = [sp.Rational(hhat[i]) for i in idx]
+        out[output] = (min(vals), max(vals))
+    return out
+
+
+def second_position_families(codons: list[str], code: dict[str, str]) -> dict[str, dict[str, object]]:
+    family = {n: [] for n in ALPHABET}
+    for codon in codons:
+        family[codon[1]].append(codon)
+    out: dict[str, dict[str, object]] = {}
+    for n in ALPHABET:
+        outputs = sorted(set(code[c] for c in family[n]))
+        out[f"N{n}N"] = {"codons": family[n], "outputs": outputs, "count": len(family[n])}
+    return out
+
+
+def sense_codon_minimum_norm_coefficients(codons: list[str], code: dict[str, str], values: dict[str, Fraction]) -> sp.Matrix:
+    sense = [c for c in codons if code[c] != "X"]
+    D61 = sp.Matrix([
+        [1 if c[p] == n else 0 for p, n in COORDINATES]
+        for c in sense
+    ])
+    h61 = sp.Matrix([fraction_to_rational(values[code[c]]) for c in sense])
+    return D61.pinv() * h61
+
+
+def sense_codon_system(codons: list[str], code: dict[str, str], values: dict[str, Fraction]) -> tuple[list[str], sp.Matrix, sp.Matrix]:
+    sense = [c for c in codons if code[c] != "X"]
+    D61 = sp.Matrix([
+        [1 if c[p] == n else 0 for p, n in COORDINATES]
+        for c in sense
+    ])
+    h61 = sp.Matrix([fraction_to_rational(values[code[c]]) for c in sense])
+    return sense, D61, h61
+
+
+def sliding_window(values: list[float], window: int) -> list[float]:
+    if window <= 0 or window % 2 == 0:
+        raise ValueError("window must be a positive odd integer")
+    half = window // 2
+    out: list[float] = []
+    for i in range(len(values)):
+        lo = max(0, i - half)
+        hi = min(len(values), i + half + 1)
+        block = values[lo:hi]
+        out.append(sum(block) / len(block))
+    return out
+
+
+def translate_rna(rna: str, code: dict[str, str]) -> str:
+    rna = rna.upper().replace("T", "U")
+    return "".join(code[rna[i:i+3]] for i in range(0, len(rna), 3) if len(rna[i:i+3]) == 3)
+
+
+def membrane_profile_comparison(
+    rna: str,
+    code: dict[str, str],
+    hydropathy: dict[str, Fraction],
+    *,
+    window: int = 19,
+    ua_scale: float = 4.5,
+) -> dict[str, object]:
+    rna = rna.upper().replace("T", "U")
+    codons = [rna[i:i+3] for i in range(0, len(rna), 3) if len(rna[i:i+3]) == 3]
+    aa_seq = translate_rna(rna, code)
+    if aa_seq.endswith("X"):
+        aa_seq = aa_seq[:-1]
+        codons = codons[:-1]
+    kd_values = [float(hydropathy[aa]) for aa in aa_seq]
+    ua_values = [1.0 if c[1] == "U" else (-1.0 if c[1] == "A" else 0.0) for c in codons]
+    kd_profile = sliding_window(kd_values, window)
+    ua_profile = [ua_scale * v for v in sliding_window(ua_values, window)]
+    n = min(len(kd_profile), len(ua_profile))
+    kd_profile = kd_profile[:n]
+    ua_profile = ua_profile[:n]
+    r = float(np.corrcoef(np.asarray(kd_profile), np.asarray(ua_profile))[0, 1])
+    slope, intercept = np.polyfit(np.asarray(kd_profile), np.asarray(ua_profile), 1)
+    return {
+        "positions": list(range(1, n + 1)),
+        "kd_profile": kd_profile,
+        "ua_profile": ua_profile,
+        "window": window,
+        "ua_scale": ua_scale,
+        "pearson_r": r,
+        "r2": r * r,
+        "ua_on_kd_slope": float(slope),
+        "ua_on_kd_intercept": float(intercept),
+    }

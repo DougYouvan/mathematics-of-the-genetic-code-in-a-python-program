@@ -1,0 +1,9 @@
+{
+  "matplotlib": "3.10.8",
+  "numpy": "2.3.5",
+  "package_version": "1.1.1",
+  "platform": "Linux-6.18.35-x86_64-with-glibc2.41",
+  "python": "3.13.5",
+  "python_implementation": "CPython",
+  "sympy": "1.14.0"
+}

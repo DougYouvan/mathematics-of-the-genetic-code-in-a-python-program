@@ -1,0 +1,30 @@
+{
+  "complete_64_codon": {
+    "frobenius_difference_from_exact": 7.84883300009101e-16,
+    "max_abs_difference_from_exact": 3.5561831257524545e-16,
+    "moore_penrose_residuals": {
+      "DDplus_symmetry_max_abs": 4.996003610813204e-16,
+      "D_Dplus_D_minus_D_max_abs": 6.661338147750939e-16,
+      "DplusD_symmetry_max_abs": 4.0245584642661925e-16,
+      "Dplus_D_Dplus_minus_Dplus_max_abs": 5.551115123125783e-17
+    },
+    "rank_from_svd": 10,
+    "singular_values": [
+      6.928203230275509,
+      4.000000000000001,
+      4.000000000000001,
+      4.000000000000001,
+      4.000000000000001,
+      4.0,
+      4.0,
+      4.0,
+      3.9999999999999996,
+      3.999999999999999,
+      8.480307580162265e-16,
+      5.487445444680431e-16
+    ]
+  },
+  "complete_64_hydropathy_beta_max_abs_difference": 1.970645868709653e-15,
+  "interpretation": "Numerical SVD discovers the same 64-codon pseudoinverse to floating-point precision; the closed-form rational expression explains it exactly. The 61-sense-codon comparison uses SVD versus a generic exact pseudoinverse because the complete-factorial closed form no longer applies.",
+  "sense_61_hydropathy_beta_svd_vs_generic_exact_max_abs_difference": 2.6645352591003757e-15
+}

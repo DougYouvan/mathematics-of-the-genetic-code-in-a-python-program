@@ -1,0 +1,22 @@
+output,value,note
+A,1.8,Kyte-Doolittle hydropathy value.
+C,2.5,Kyte-Doolittle hydropathy value.
+D,-3.5,Kyte-Doolittle hydropathy value.
+E,-3.5,Kyte-Doolittle hydropathy value.
+F,2.8,Kyte-Doolittle hydropathy value.
+G,-0.4,Kyte-Doolittle hydropathy value.
+H,-3.2,Kyte-Doolittle hydropathy value.
+I,4.5,Kyte-Doolittle hydropathy value.
+K,-3.9,Kyte-Doolittle hydropathy value.
+L,3.8,Kyte-Doolittle hydropathy value.
+M,1.9,Kyte-Doolittle hydropathy value.
+N,-3.5,Kyte-Doolittle hydropathy value.
+P,-1.6,Kyte-Doolittle hydropathy value.
+Q,-3.5,Kyte-Doolittle hydropathy value.
+R,-4.5,Kyte-Doolittle hydropathy value.
+S,-0.8,Kyte-Doolittle hydropathy value.
+T,-0.7,Kyte-Doolittle hydropathy value.
+V,4.2,Kyte-Doolittle hydropathy value.
+W,-0.9,Kyte-Doolittle hydropathy value.
+X,0,Analytical stop convention; not an amino-acid measurement.
+Y,-1.3,Kyte-Doolittle hydropathy value.

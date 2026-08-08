@@ -1,0 +1,26 @@
+# Data sources
+
+This repository records source provenance separately from the executable calculations.
+
+## Standard RNA genetic code
+
+`standard_rna_code.csv` represents NCBI translation table 1 (the Standard Code), converted from DNA T notation to RNA U notation. Translation stop is represented as `X` in this repository.
+
+Reference: NCBI Taxonomy, Genetic Codes, **The Standard Code (transl_table=1)**.
+https://www.ncbi.nlm.nih.gov/Taxonomy/Utils/wprintgc.cgi
+
+## Kyte–Doolittle hydropathy values
+
+`kyte_doolittle.csv` contains the Kyte–Doolittle amino-acid hydropathy scale used for the property-projection examples. The complete 64-codon calculation declares `H(X)=0` for stop.
+
+Reference: Kyte J, Doolittle RF. *A simple method for displaying the hydropathic character of a protein.* Journal of Molecular Biology. 1982;157(1):105–132. PMID 7108955. DOI: 10.1016/0022-2836(82)90515-0.
+
+## Reaction-center L-subunit example
+
+`reaction_center_L_subunit_example_rna.fasta` derives from DDBJ/EMBL/GenBank accession **Z11165.1**, CDS 41735..42583, gene `pufL`, *Rhodobacter capsulatus*, protein ID CAA77554.1. The deposited source sequence is normalized from DNA T to RNA U internally by the program.
+
+See `reaction_center_L_subunit_example_source.txt` for the accession-level extraction note.
+
+## Licensing note on source data
+
+The repository's MIT/CC BY licensing applies to the original software, documentation, and generated presentation artifacts authored for this project. Underlying factual sequence/database records and bibliographic source material retain whatever rights or usage terms apply at their original sources; this repository makes no additional copyright claim over those underlying facts.

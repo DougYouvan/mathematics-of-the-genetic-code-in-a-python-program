@@ -1,0 +1,104 @@
+from __future__ import annotations
+
+import hashlib
+import shutil
+import tempfile
+from pathlib import Path
+import unittest
+
+from genetic_code_math.release import build_verified_release
+
+
+def sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    h.update(path.read_bytes())
+    return h.hexdigest()
+
+
+class ReleasePipelineTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.source = Path(__file__).resolve().parents[1]
+        cls._td1 = tempfile.TemporaryDirectory()
+        cls._td2 = tempfile.TemporaryDirectory()
+        cls.root1 = Path(cls._td1.name)
+        cls.root2 = Path(cls._td2.name)
+        shutil.copytree(cls.source/'data', cls.root1/'data')
+        shutil.copytree(cls.source/'data', cls.root2/'data')
+        cls.result1 = build_verified_release(cls.root1)
+        cls.result2 = build_verified_release(cls.root2)
+        if not cls.result1['ok'] or not cls.result2['ok']:
+            raise RuntimeError('release fixture build failed')
+
+    @classmethod
+    def tearDownClass(cls):
+        cls._td1.cleanup()
+        cls._td2.cleanup()
+
+    def test_failed_verification_does_not_overwrite_existing_results(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            shutil.copytree(self.source/'data', root/'data')
+            (root/'results').mkdir()
+            sentinel = root/'results'/'sentinel.txt'
+            sentinel.write_text('known-good-results', encoding='utf-8')
+            before = sha256(sentinel)
+
+            codefile = root/'data'/'standard_rna_code.csv'
+            text = codefile.read_text(encoding='utf-8').replace('UUU,F', 'UUU,L')
+            codefile.write_text(text, encoding='utf-8')
+
+            result = build_verified_release(root)
+            self.assertFalse(result['ok'])
+            self.assertTrue(sentinel.exists())
+            self.assertEqual(sha256(sentinel), before)
+            self.assertFalse((root/'results'/'Figure_01.png').exists())
+            self.assertTrue((root/'diagnostics'/'last_failed_verification.json').exists())
+
+    def test_manifest_hashes_match_promoted_files(self):
+        manifest = self.result1['manifest']
+        self.assertEqual(manifest['figure_count'], 14)
+        self.assertEqual(manifest['table_count'], 9)
+        for item in manifest['generated_files']:
+            self.assertEqual(sha256(self.root1/item['path']), item['sha256'])
+
+    def test_two_clean_builds_have_identical_deterministic_hashes(self):
+        m1 = self.result1['manifest']
+        m2 = self.result2['manifest']
+        self.assertEqual(m1['deterministic_generated_files_sha256'], m2['deterministic_generated_files_sha256'])
+        f1 = {item['path']: item['sha256'] for item in m1['generated_files']}
+        f2 = {item['path']: item['sha256'] for item in m2['generated_files']}
+        self.assertEqual(f1, f2)
+
+    def test_manifest_binds_program_source(self):
+        program = self.result1['manifest']['program_source']
+        self.assertRegex(program['source_tree_sha256'], r'^[0-9a-f]{64}$')
+        paths = {item['path'] for item in program['files']}
+        self.assertIn('genetic_code_math/verify.py', paths)
+        self.assertIn('run_verify.py', paths)
+        self.assertIn('requirements-lock.txt', paths)
+        self.assertIn('tests/test_release.py', paths)
+        self.assertIn('data/SOURCES.md', paths)
+
+    def test_table09_csv_is_lossless(self):
+        csv_text = (self.root1/'results'/'tables'/'Table_09.csv').read_text(encoding='utf-8')
+        self.assertNotIn('…', csv_text)
+        self.assertIn('standard_degeneracy_profile', csv_text)
+        self.assertIn('independent computational cross-check', csv_text)
+
+    def test_every_visual_has_machine_readable_sibling(self):
+        for png in (self.root1/'results'/'figures').glob('Figure_*.png'):
+            self.assertTrue(png.with_suffix('.csv').exists() or png.with_suffix('.json').exists(), png.name)
+        for png in (self.root1/'results'/'tables').glob('Table_*.png'):
+            self.assertTrue(png.with_suffix('.csv').exists(), png.name)
+
+    def test_figure09_json_is_sorted_and_deterministic(self):
+        import json
+        obj = json.loads((self.root1/'results'/'figures'/'Figure_09.json').read_text(encoding='utf-8'))
+        pairs = [(e['a'], e['b']) for e in obj['edges']]
+        self.assertEqual(pairs, sorted(pairs))
+        self.assertEqual(len(pairs), 144)
+
+
+if __name__ == '__main__':
+    unittest.main()
